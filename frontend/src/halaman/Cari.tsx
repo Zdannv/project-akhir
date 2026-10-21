@@ -74,7 +74,7 @@ function Isi({ id, d }: { id: string; d: Hasil }) {
         <label htmlFor="cari" className="sr-only">Cari profesi</label>
         <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
         <input id="cari" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama atau deskripsi profesi…"
-          className="w-full rounded-full border border-slate-200 bg-white py-3 pl-11 pr-4 text-[13.5px] text-slate-900 outline-none placeholder:text-slate-400 focus:border-violet-400" />
+          className="w-full rounded-full border border-slate-200 bg-white py-3 pl-11 pr-4 text-[14.5px] text-slate-900 outline-none placeholder:text-slate-400 focus:border-violet-400" />
       </div>
 
       <Kelompok judul="Sektor">
@@ -88,24 +88,24 @@ function Isi({ id, d }: { id: string; d: Hasil }) {
       </Kelompok>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-        <p className="text-[13px] text-slate-600">
+        <p className="text-[14px] text-slate-600">
           <strong className="font-semibold text-slate-900">{hasil.length}</strong> profesi
           {adaFilter && (
-            <button type="button" onClick={() => { setQ(''); setSektor([]); setPola([]); setGajiMin(0) }} className="ml-3 inline-flex items-center gap-1 text-[12.5px] font-semibold text-violet-700 hover:text-violet-800">
+            <button type="button" onClick={() => { setQ(''); setSektor([]); setPola([]); setGajiMin(0) }} className="ml-3 inline-flex items-center gap-1 text-[13.5px] font-semibold text-violet-700 hover:text-violet-800">
               <X className="size-3.5" aria-hidden /> Hapus filter
             </button>
           )}
         </p>
-        <label className="flex items-center gap-2 text-[12.5px] text-slate-500">
+        <label className="flex items-center gap-2 text-[13.5px] text-slate-500">
           Urutkan
-          <select value={urut} onChange={(e) => setUrut(e.target.value as Urut)} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-slate-900 outline-none focus:border-violet-400">
+          <select value={urut} onChange={(e) => setUrut(e.target.value as Urut)} className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[13.5px] font-semibold text-slate-900 outline-none focus:border-violet-400">
             {URUT.map((u) => <option key={u.kode} value={u.kode}>{u.label}</option>)}
           </select>
         </label>
       </div>
 
       {hasil.length === 0 ? (
-        <p className="mt-8 text-center text-[13.5px] text-slate-500">Tidak ada profesi yang cocok dengan filter ini.</p>
+        <p className="mt-8 text-center text-[14.5px] text-slate-500">Tidak ada profesi yang cocok dengan filter ini.</p>
       ) : (
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
           {hasil.map((p) => {
@@ -114,19 +114,19 @@ function Isi({ id, d }: { id: string; d: Hasil }) {
             return (
               <li key={p.profesi_id}>
                 <Link to={`/explore/${id}/profesi/${p.profesi_id}`} className="flex h-full flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300">
-                  <span className="inline-flex w-fit max-w-full items-center gap-1 rounded-md bg-indigo-50 px-2 py-1 text-[11px] font-medium text-indigo-700">
+                  <span className="inline-flex w-fit max-w-full items-center gap-1 rounded-md bg-indigo-50 px-2 py-1 text-[12px] font-medium text-indigo-700">
                     <Building2 className="size-3 shrink-0" aria-hidden /> <span className="truncate">{p.sektor}</span>
                   </span>
                   <h2 className="text-[15px] font-semibold leading-snug text-slate-900">{p.nama}</h2>
-                  <dl className="flex flex-col gap-1.5 text-[12.5px] text-slate-600">
+                  <dl className="flex flex-col gap-1.5 text-[13.5px] text-slate-600">
                     <div className="flex items-center gap-2"><CircleDollarSign className="size-3.5 shrink-0 text-slate-400" aria-hidden /><dd>{gaji(p.gaji_min, p.gaji_maks)}</dd></div>
                     <div className="flex items-center gap-2"><Laptop className="size-3.5 shrink-0 text-slate-400" aria-hidden /><dd className="capitalize">{p.pola_kerja.join(' / ')}</dd></div>
                   </dl>
                   <div className="mt-auto flex items-center gap-2 border-t border-slate-100 pt-3">
                     <PieChart className="size-3.5 shrink-0 text-slate-500" aria-hidden />
-                    <span className="text-[12.5px] font-semibold text-slate-900">{Math.round(p.skor * 100)}%</span>
-                    <span className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${warna}`}>{b.label}</span>
-                    <span className="ml-auto text-[11.5px] text-slate-400">#{p.peringkat}</span>
+                    <span className="text-[13.5px] font-semibold text-slate-900">{Math.round(p.skor * 100)}%</span>
+                    <span className={`rounded-md px-2 py-0.5 text-[12px] font-medium ${warna}`}>{b.label}</span>
+                    <span className="ml-auto text-[12px] text-slate-400">#{p.peringkat}</span>
                   </div>
                 </Link>
               </li>
@@ -156,7 +156,7 @@ function Kelompok({ judul, children }: { judul: string; children: React.ReactNod
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" aria-pressed={on} onClick={onClick}
-      className={`rounded-full px-3.5 py-2 text-[13px] font-medium shadow-sm ring-1 transition-colors ${on ? 'bg-[#F1EBFF] text-[#7033FF] ring-[#DDD0FF]' : 'bg-white text-slate-900 ring-slate-200 hover:bg-slate-50'}`}>
+      className={`rounded-full px-3.5 py-2 text-[14px] font-medium shadow-sm ring-1 transition-colors ${on ? 'bg-[#F1EBFF] text-[#7033FF] ring-[#DDD0FF]' : 'bg-white text-slate-900 ring-slate-200 hover:bg-slate-50'}`}>
       {children}
     </button>
   )

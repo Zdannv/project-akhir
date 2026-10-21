@@ -304,3 +304,30 @@ Recall@K dengan satu jawaban benar per orang sama dengan Hit Rate@K, jadi
 tidak dilaporkan terpisah. Jawaban mentah kuesioner disimpan, sehingga
 perbandingan konfigurasi (α, Iachan vs korelasi) bisa diulang pada data
 responden yang sama tanpa meminta mereka mengisi ulang.
+
+### Alur pengumpulan penilaian
+
+Penilaian relevan/tidak untuk kelima rekomendasi dikumpulkan di satu layar
+(`/explore/:id/nilai`), lalu langsung disambung ke SUS dan evaluasi
+penjelasan (`/penilaian`). Sebelumnya penilaian hanya ada di layar detail tiap
+profesi, sehingga responden harus membuka kelimanya satu per satu dan
+kebanyakan hanya menilai satu atau dua. Hit Rate@K dan Precision@K butuh
+kelimanya. Penilaian dari layar detail tetap tersedia dan disimpan ke tempat
+yang sama.
+
+Setelah selesai, responden mendapat kode hasil (10 karakter awal id, ±10^12
+kemungkinan) untuk membuka hasilnya dari perangkat lain. Tanpa kode, hasil
+hanya diingat localStorage, dan responden yang berganti perangkat cenderung
+mengisi ulang sehingga datanya ganda.
+
+Responden bisa menghapus seluruh jawabannya dari halaman Profil. Penghapusan
+mencakup seluruh rantai isian (induk dan penerus) beserta penilaian, SUS, dan
+centang roadmap, sesuai janji di teks persetujuan.
+
+### Urutan dan estimasi roadmap
+
+Basis pengetahuan tidak mencatat prasyarat antarskill. Di dalam tiap tahap,
+skill diurutkan menurut lapis kategori (dasar → bidang inti → framework dan
+alat → soft skill), lalu bobot. Estimasi jam per kategori adalah perkiraan
+kasar belajar mandiri sampai tingkat menengah dan ditampilkan sebagai
+perkiraan, bukan hasil pengukuran.

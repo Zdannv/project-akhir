@@ -32,8 +32,8 @@ function Tautan({ href, ikon, judul, ket }: { href: string; ikon: ReactNode; jud
       className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 transition-colors hover:border-violet-300 hover:bg-violet-50/40">
       <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-600">{ikon}</span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[13px] font-semibold text-slate-900">{judul}</span>
-        <span className="block truncate text-[11.5px] text-slate-500">{ket}</span>
+        <span className="block truncate text-[14px] font-semibold text-slate-900">{judul}</span>
+        <span className="block truncate text-[12px] text-slate-500">{ket}</span>
       </span>
       <ExternalLink className="size-3.5 shrink-0 text-slate-400 group-hover:text-violet-600" aria-hidden />
     </a>
@@ -85,9 +85,9 @@ export function DaftarProyek({ proyek }: { proyek: Proyek[] }) {
     <ul className="flex flex-col gap-2.5">
       {proyek.map((p) => (
         <li key={p.judul} className="rounded-2xl border border-slate-200 px-4 py-3.5">
-          <span className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${p.tingkat === 'Pemula' ? 'bg-emerald-50 text-emerald-700' : 'bg-sky-50 text-sky-700'}`}>{p.tingkat}</span>
-          <p className="mt-1.5 text-[13.5px] font-semibold leading-snug text-slate-900">{p.judul}</p>
-          <p className="mt-0.5 text-[12.5px] leading-relaxed text-slate-500">{p.deskripsi}</p>
+          <span className={`rounded-md px-2 py-0.5 text-[12px] font-medium ${p.tingkat === 'Pemula' ? 'bg-emerald-50 text-emerald-700' : 'bg-sky-50 text-sky-700'}`}>{p.tingkat}</span>
+          <p className="mt-1.5 text-[14.5px] font-semibold leading-snug text-slate-900">{p.judul}</p>
+          <p className="mt-0.5 text-[13.5px] leading-relaxed text-slate-500">{p.deskripsi}</p>
         </li>
       ))}
     </ul>
@@ -108,7 +108,7 @@ export function CariLowongan({ nama }: { nama: string }) {
       {situs.map(([s, url]) => (
         <li key={s}>
           <a href={url} target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[13px] font-semibold text-slate-700 transition-colors hover:border-violet-300 hover:text-violet-700">
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[14px] font-semibold text-slate-700 transition-colors hover:border-violet-300 hover:text-violet-700">
             <Briefcase className="size-3.5" aria-hidden /> {s} <ExternalLink className="size-3 text-slate-400" aria-hidden />
           </a>
         </li>

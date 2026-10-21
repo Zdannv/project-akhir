@@ -8,6 +8,9 @@ import Peneliti from './halaman/Peneliti'
 import Penilaian from './halaman/Penilaian'
 import Profil from './halaman/Profil'
 import Roadmap from './halaman/Roadmap'
+import Bandingkan from './halaman/Bandingkan'
+import Cetak from './halaman/Cetak'
+import Nilai from './halaman/Nilai'
 
 export default function App() {
   return (
@@ -21,6 +24,9 @@ export default function App() {
       <Route path="/explore/:id/profil" element={<Profil />} />
       <Route path="/peneliti" element={<Peneliti />} />
       <Route path="/explore/:id/penilaian" element={<Penilaian />} />
+      <Route path="/explore/:id/nilai" element={<Nilai />} />
+      <Route path="/explore/:id/bandingkan" element={<Bandingkan />} />
+      <Route path="/explore/:id/cetak" element={<Cetak />} />
       <Route path="*" element={<Beranda />} />
     </Routes>
   )

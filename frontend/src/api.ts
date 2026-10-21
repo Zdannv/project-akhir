@@ -122,7 +122,11 @@ export type RingkasTarget = {
   proyeksi: Posisi | null
 }
 
-export type SkillRoadmap = { skill_id: string; nama: string; wajib: boolean; bobot: number; dicentang: boolean; belajar: Sumber[] }
+export type SkillRoadmap = {
+  skill_id: string; nama: string; wajib: boolean; bobot: number; dicentang: boolean; belajar: Sumber[]
+  /** Urutan belajar per kategori (Dasar, Inti, Framework & alat, Soft skill) dan perkiraan jam. */
+  kategori: string; lapis: string; estimasi_jam: number
+}
 
 export type Roadmap =
   | { target: null }
@@ -131,7 +135,7 @@ export type Roadmap =
         profesi_id: string; nama: string; sektor: string; skill_sumber: string
         peta_belajar: { judul: string; url: string } | null; proyek: Proyek[]
       }
-      tahap: { kode: string; nama: string; keterangan: string; skill: SkillRoadmap[] }[]
+      tahap: { kode: string; nama: string; keterangan: string; skill: SkillRoadmap[]; estimasi_jam: number; sisa_jam: number }[]
       dikuasai: { skill_id: string; nama: string; wajib: boolean }[]
       progres: { selesai: number; total: number }
       awal: Posisi | null
@@ -160,6 +164,7 @@ export type Tersaring = { profesi_id: string; nama: string; alasan: { kode: stri
 export type Hasil = {
   id: string
   nama: string
+  dibuat: string
   jenis: string
   hasil: {
     konfigurasi: { alpha: number; metode_riasec: string; top_n: number }
@@ -241,6 +246,15 @@ export const ambilHasil = (id: string) => minta<Hasil>(`/rekomendasi/${id}`)
 export const ambilDetail = (id: string, pid: string) => minta<Detail>(`/rekomendasi/${id}/profesi/${pid}`)
 export const kirimUmpanBalik = (id: string, penilaian: Record<string, boolean>) =>
   minta<void>(`/rekomendasi/${id}/umpan-balik`, { method: 'POST', body: JSON.stringify({ penilaian }) })
+export const bukaKode = (kode: string) => minta<{ id: string }>(`/kode/${encodeURIComponent(kode.trim())}`)
+export const hapusHasil = (id: string) => minta<void>(`/rekomendasi/${id}`, { method: 'DELETE' })
+
+/** Kode hasil: 10 karakter awal id, ditulis XXXXX-XXXXX supaya mudah dicatat. */
+export function kodeHasil(id: string): string {
+  const k = id.slice(0, 10).toUpperCase()
+  return `${k.slice(0, 5)}-${k.slice(5)}`
+}
+
 export const ambilMasukan = (id: string) => minta<Masukan>(`/rekomendasi/${id}/masukan`)
 export const pilihTarget = (id: string, profesi_id: string | null) =>
   minta<void>(`/rekomendasi/${id}/target`, { method: 'PUT', body: JSON.stringify({ profesi_id }) })

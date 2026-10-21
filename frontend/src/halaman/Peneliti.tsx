@@ -38,15 +38,15 @@ export default function Peneliti() {
         <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4 sm:px-6">
           <Lambang className="size-8 shrink-0" />
           <span className="leading-tight">
-            <span className="block text-[13px] font-semibold text-slate-900">Dasbor Peneliti</span>
-            <span className="block text-[11px] text-slate-400">Rekomendasi Profesi TI</span>
+            <span className="block text-[14px] font-semibold text-slate-900">Dasbor Peneliti</span>
+            <span className="block text-[12px] text-slate-400">Rekomendasi Profesi TI</span>
           </span>
           {data && (
             <div className="ml-auto flex gap-2">
-              <button type="button" onClick={() => setPutaran((n) => n + 1)} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-4 py-2 text-[12.5px] font-semibold text-slate-700 hover:bg-slate-200">
+              <button type="button" onClick={() => setPutaran((n) => n + 1)} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-4 py-2 text-[13.5px] font-semibold text-slate-700 hover:bg-slate-200">
                 <RefreshCw className="size-3.5" aria-hidden /> Muat ulang
               </button>
-              <button type="button" onClick={unduh} disabled={data.n === 0} className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-violet-700 disabled:bg-violet-300">
+              <button type="button" onClick={unduh} disabled={data.n === 0} className="inline-flex items-center gap-1.5 rounded-full bg-violet-600 px-4 py-2 text-[13.5px] font-semibold text-white hover:bg-violet-700 disabled:bg-violet-300">
                 <Download className="size-3.5" aria-hidden /> Unduh CSV
               </button>
             </div>
@@ -62,13 +62,13 @@ export default function Peneliti() {
               <div className="relative flex-1">
                 <KeyRound className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
                 <input type="password" value={ketik} onChange={(e) => setKetik(e.target.value)} placeholder="Kunci peneliti" aria-label="Kunci peneliti" autoComplete="off"
-                  className="w-full rounded-full border border-slate-200 py-3 pl-11 pr-4 text-[13.5px] outline-none focus:border-violet-400" />
+                  className="w-full rounded-full border border-slate-200 py-3 pl-11 pr-4 text-[14.5px] outline-none focus:border-violet-400" />
               </div>
-              <button type="submit" className="rounded-full bg-violet-600 px-5 text-[13.5px] font-semibold text-white hover:bg-violet-700">Buka</button>
+              <button type="submit" className="rounded-full bg-violet-600 px-5 text-[14.5px] font-semibold text-white hover:bg-violet-700">Buka</button>
             </form>
           </div>
         ) : data.n === 0 ? (
-          <p className="py-16 text-center text-[13.5px] text-slate-500">Belum ada responden. Data muncul di sini setelah kuesioner diisi.</p>
+          <p className="py-16 text-center text-[14.5px] text-slate-500">Belum ada responden. Data muncul di sini setelah kuesioner diisi.</p>
         ) : <Isi d={data} />}
         {gagalUnduh && <div className="mt-4"><Galat pesan={gagalUnduh} /></div>}
       </main>
@@ -117,9 +117,9 @@ function Isi({ d }: { d: Data }) {
       <Bagian judul="Skill di luar pilihan" ket={`Rata-rata ${angka(d.n_skill ?? 0)} skill dipilih per responden. Di bawah ini skill yang diketik sendiri — bahan perluasan basis pengetahuan.`}>
         {d.skill_lain && d.skill_lain.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
-            {d.skill_lain.map(([s, n]) => <li key={s} className="rounded-full bg-slate-100 px-3 py-1.5 text-[12.5px] font-medium text-slate-700">{s} <span className="text-slate-400">× {n}</span></li>)}
+            {d.skill_lain.map(([s, n]) => <li key={s} className="rounded-full bg-slate-100 px-3 py-1.5 text-[13.5px] font-medium text-slate-700">{s} <span className="text-slate-400">× {n}</span></li>)}
           </ul>
-        ) : <p className="text-[13px] text-slate-400">Belum ada.</p>}
+        ) : <p className="text-[14px] text-slate-400">Belum ada.</p>}
       </Bagian>
 
       <Bagian judul="Responden" ket="Satu baris per orang; isian yang sudah diperbarui hanya dihitung versi terakhirnya.">
@@ -139,7 +139,7 @@ function Kotak({ label, nilai, ket, baik }: { label: string; nilai: string; ket:
     <div className="rounded-2xl border border-slate-200 p-4">
       <p className="text-[12px] text-slate-500">{label}</p>
       <p className={`mt-1 text-[26px] font-bold leading-none tracking-tight ${baik === undefined ? 'text-slate-900' : baik ? 'text-emerald-600' : 'text-amber-600'}`}>{nilai}</p>
-      <p className="mt-1.5 text-[11.5px] text-slate-400">{ket}</p>
+      <p className="mt-1.5 text-[12px] text-slate-400">{ket}</p>
     </div>
   )
 }
@@ -148,7 +148,7 @@ function Bagian({ judul, ket, children }: { judul: string; ket?: string; childre
   return (
     <section className="rounded-2xl border border-slate-200 p-4">
       <h2 className="text-[15px] font-semibold text-slate-900">{judul}</h2>
-      {ket && <p className="mt-0.5 text-[12.5px] leading-relaxed text-slate-500">{ket}</p>}
+      {ket && <p className="mt-0.5 text-[13.5px] leading-relaxed text-slate-500">{ket}</p>}
       <div className="mt-3">{children}</div>
     </section>
   )
@@ -157,8 +157,8 @@ function Bagian({ judul, ket, children }: { judul: string; ket?: string; childre
 function Tabel({ kepala, baris }: { kepala: string[]; baris: string[][] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-[13px]">
-        <thead className="text-[11.5px] text-slate-500">
+      <table className="w-full text-left text-[14px]">
+        <thead className="text-[12px] text-slate-500">
           <tr>{kepala.map((k, i) => <th key={k} className={`whitespace-nowrap py-1.5 pr-4 font-medium ${i > 0 && kepala.length <= 5 ? 'text-right' : ''}`}>{k}</th>)}</tr>
         </thead>
         <tbody>

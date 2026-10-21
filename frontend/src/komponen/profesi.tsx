@@ -15,7 +15,7 @@ export function LencanaPita({ skor }: { skor: number }) {
   const p = pita(skor)
   const n = NADA[p.nada]
   return (
-    <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[12.5px] ${n.kotak}`}>
+    <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[13.5px] ${n.kotak}`}>
       <PieChart className={`size-3.5 ${n.teks}`} aria-hidden />
       <span className="font-semibold text-slate-900">{Math.round(skor * 100)}%</span>
       <span className={n.teks}>{p.label}</span>
@@ -35,15 +35,15 @@ export function KartuProfesi({ id, p, alasan, tampilDeskripsi = false }: {
     >
       <div className="flex flex-col gap-2.5 p-4">
         <div className="flex items-start justify-between gap-2">
-          <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-indigo-50 px-2 py-1 text-[11px] font-medium text-indigo-700">
+          <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-indigo-50 px-2 py-1 text-[12px] font-medium text-indigo-700">
             <Building2 className="size-3 shrink-0" aria-hidden />
             <span className="truncate">{p.sektor}</span>
           </span>
           <ChevronRight className="mt-0.5 size-4 shrink-0 text-slate-400" aria-hidden />
         </div>
         <h3 className="text-[15px] font-semibold leading-snug text-slate-900">{p.nama}</h3>
-        {tampilDeskripsi && <p className="line-clamp-3 text-[13px] leading-relaxed text-slate-500">{p.deskripsi}</p>}
-        <dl className="mt-0.5 flex flex-col gap-1.5 text-[12.5px] text-slate-600">
+        {tampilDeskripsi && <p className="line-clamp-3 text-[14px] leading-relaxed text-slate-500">{p.deskripsi}</p>}
+        <dl className="mt-0.5 flex flex-col gap-1.5 text-[13.5px] text-slate-600">
           <div className="flex items-center gap-2">
             <CircleDollarSign className="size-3.5 shrink-0 text-slate-400" aria-hidden />
             <dd>{gaji(p.gaji_min, p.gaji_maks)}</dd>
@@ -61,10 +61,10 @@ export function KartuProfesi({ id, p, alasan, tampilDeskripsi = false }: {
       <div className="mt-auto border-t border-slate-100 px-4 py-3">
         <div className="flex items-center gap-2">
           <PieChart className="size-3.5 shrink-0 text-slate-500" aria-hidden />
-          <span className="text-[12.5px] font-semibold text-slate-900">{Math.round(p.skor * 100)}%</span>
-          <span className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${NADA[b.nada].chip}`}>{b.label}</span>
+          <span className="text-[13.5px] font-semibold text-slate-900">{Math.round(p.skor * 100)}%</span>
+          <span className={`rounded-md px-2 py-0.5 text-[12px] font-medium ${NADA[b.nada].chip}`}>{b.label}</span>
         </div>
-        {alasan && <p className="mt-2 text-[12.5px] leading-relaxed text-slate-500">{alasan}</p>}
+        {alasan && <p className="mt-2 text-[13.5px] leading-relaxed text-slate-500">{alasan}</p>}
       </div>
     </Link>
   )
@@ -94,10 +94,10 @@ export function BarisKartu({ judul, keterangan, semua, children }: {
       <div className="flex items-end justify-between gap-4 px-4 sm:px-6">
         <div className="min-w-0">
           <h2 className="text-[17px] font-bold tracking-tight text-slate-900">{judul}</h2>
-          {keterangan && <p className="mt-0.5 text-[13px] leading-relaxed text-slate-500">{keterangan}</p>}
+          {keterangan && <p className="mt-0.5 text-[14px] leading-relaxed text-slate-500">{keterangan}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {semua && <Link to={semua.ke} className="text-[13px] font-semibold text-violet-700 hover:underline">{semua.label}</Link>}
+          {semua && <Link to={semua.ke} className="text-[14px] font-semibold text-violet-700 hover:underline">{semua.label}</Link>}
           {(bisa.kiri || bisa.kanan) && (
             <div className="hidden gap-1.5 md:flex">
               <button type="button" aria-label="Geser ke kiri" disabled={!bisa.kiri} onClick={() => geser(-1)} className={panah}><ChevronLeft className="size-4" /></button>
@@ -125,7 +125,7 @@ export function TabSwitch<T extends string>({ tabs, aktif, onPilih }: {
         return (
           <button
             key={t.kode} role="tab" type="button" aria-selected={on} onClick={() => onPilih(t.kode)}
-            className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-[13px] transition-colors ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-[14px] transition-colors ${
               on ? 'bg-white font-semibold text-slate-900 shadow-sm' : 'font-medium text-slate-500 hover:text-slate-700'
             }`}
           >

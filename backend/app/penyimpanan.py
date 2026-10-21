@@ -240,3 +240,48 @@ def simpan_centang(rid: str, skill_id: str, selesai: bool) -> None:
                        "on conflict (responden_id, skill_id) do nothing", (rid, skill_id))
         else:
             k.jalankan("delete from roadmap_centang where responden_id = ? and skill_id = ?", (rid, skill_id))
+
+
+# Kode hasil: awalan id yang cukup panjang untuk tidak mudah ditebak (10 hex,
+# ±10^12 kemungkinan) tetapi masih bisa diketik ulang dari catatan.
+PANJANG_KODE = 10
+
+
+def id_dari_kode(kode: str) -> str | None:
+    """Id responden yang diawali kode ini, atau None kalau tidak ada / ganda."""
+    kode = kode.strip().lower().replace("-", "")
+    if len(kode) != PANJANG_KODE or any(c not in "0123456789abcdef" for c in kode):
+        return None
+    with koneksi() as k:
+        baris = k.jalankan("select id from responden where id like ? limit 2", (kode + "%",))
+    return baris[0]["id"] if len(baris) == 1 else None
+
+
+def hapus_responden(rid: str) -> int:
+    """Menghapus isian ini beserta seluruh rantai perbaruannya (induk dan penerus).
+
+    Pengguna yang mengubah jawabannya punya beberapa baris yang saling
+    terhubung lewat `induk`. Permintaan hapus berlaku untuk orangnya, jadi
+    semua baris di rantai itu ikut dihapus. Penilaian, SUS, dan centang
+    roadmap terhapus lewat ON DELETE CASCADE.
+    """
+    with koneksi() as k:
+        rantai, antre = set(), [rid]
+        while antre:
+            kini = antre.pop()
+            if kini in rantai:
+                continue
+            rantai.add(kini)
+            for b in k.jalankan("select id, induk from responden where id = ? or induk = ?", (kini, kini)):
+                antre.append(b["id"])
+                if b["induk"]:
+                    antre.append(b["induk"])
+        ada = [b["id"] for b in k.jalankan(
+            f"select id from responden where id in ({','.join('?' * len(rantai))})", tuple(rantai))]
+        if ada:
+            # Anak dihapus dulu supaya tidak ada baris yang sempat menunjuk
+            # ke induk yang sudah tiada.
+            for tabel in ("umpan_balik", "sus", "roadmap_centang"):
+                k.jalankan(f"delete from {tabel} where responden_id in ({','.join('?' * len(ada))})", tuple(ada))
+            k.jalankan(f"delete from responden where id in ({','.join('?' * len(ada))})", tuple(ada))
+    return len(ada)

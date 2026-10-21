@@ -31,8 +31,8 @@ export function AppTopNav({ id }: { id: string }) {
           <Lambang className="size-8 shrink-0" />
           <span className="h-6 w-px bg-slate-200" aria-hidden />
           <span className="leading-tight">
-            <span className="block text-[13px] font-semibold text-slate-900">Rekomendasi Profesi TI</span>
-            <span className="block text-[11px] text-slate-400">Hybrid Filtering</span>
+            <span className="block text-[14px] font-semibold text-slate-900">Rekomendasi Profesi TI</span>
+            <span className="block text-[12px] text-slate-400">Proyek Akhir</span>
           </span>
         </Link>
         <nav aria-label="Navigasi utama" className="ml-auto flex items-center gap-1">
@@ -70,7 +70,7 @@ export function AppBottomNav({ id }: { id: string }) {
             <li key={href} className="flex-1">
               <Link
                 to={href} aria-current={on ? 'page' : undefined}
-                className={`flex flex-col items-center gap-1 py-2.5 text-[11px] transition-colors ${
+                className={`flex flex-col items-center gap-1 py-2.5 text-[12px] transition-colors ${
                   on ? 'font-semibold text-violet-700' : 'text-slate-500'
                 }`}
               >

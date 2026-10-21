@@ -5,9 +5,9 @@
  *   Skill & Kompetensi syarat, kesenjangan skill, skill yang sudah dimiliki
  *   Insight            gaji, pola kerja, tanggung jawab, jenjang karier
  */
-import { ArrowRight, Building2, Check, GraduationCap, Info, Loader2, Target, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { ArrowRight, Building2, Check, GraduationCap, Info, Loader2, Target, ThumbsDown, ThumbsUp, Columns3 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ambilDetail, kirimUmpanBalik, pilihTarget, NAMA_RIASEC, persen, rupiah, type Alasan, type Detail, type SkillProfesi } from '../api'
 import { AppTopNav, KepalaLayar } from '../komponen/AppNav'
 import { BusurSkor, LencanaPita, TabSwitch } from '../komponen/profesi'
@@ -79,11 +79,16 @@ export default function DetailProfesi() {
       ) : (
         <>
           <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-10 pt-5 sm:px-6">
-            <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-1 text-[11px] font-medium text-indigo-700">
+            <span className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-1 text-[12px] font-medium text-indigo-700">
               <Building2 className="size-3 shrink-0" aria-hidden /> {data.profesi.sektor}
             </span>
             <h1 className="mt-2 text-[22px] font-bold leading-tight tracking-tight text-slate-900">{data.profesi.nama}</h1>
-            <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600">{data.profesi.deskripsi}</p>
+            <p className="mt-2 text-[14.5px] leading-relaxed text-slate-600">{data.profesi.deskripsi}</p>
+            {data.ringkas && (
+              <Link to={`/explore/${id}/bandingkan?p=${pid}`} className="mt-3 inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-violet-700 hover:text-violet-800">
+                <Columns3 className="size-4" aria-hidden /> Bandingkan dengan profesi lain
+              </Link>
+            )}
 
             <div className="mt-5"><TabSwitch tabs={TABS} aktif={tab} onPilih={setTab} /></div>
 
@@ -97,14 +102,14 @@ export default function DetailProfesi() {
             <div className="mx-auto flex max-w-3xl flex-col gap-2.5">
               {data.penilaian && (
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-[13px] font-semibold text-slate-900">Apakah rekomendasi ini relevan untukmu?</p>
+                  <p className="text-[14px] font-semibold text-slate-900">Apakah rekomendasi ini relevan untukmu?</p>
                   <div className="flex shrink-0 gap-1.5">
                     <button type="button" aria-pressed={data.relevan === false} aria-label="Tidak relevan" onClick={() => nilai(false)}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12.5px] font-semibold transition-colors ${data.relevan === false ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}>
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13.5px] font-semibold transition-colors ${data.relevan === false ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}>
                       <ThumbsDown className="size-3.5" aria-hidden /> Tidak
                     </button>
                     <button type="button" aria-pressed={data.relevan === true} aria-label="Ya, relevan" onClick={() => nilai(true)}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[12.5px] font-semibold transition-colors ${data.relevan === true ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}>
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13.5px] font-semibold transition-colors ${data.relevan === true ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}>
                       <ThumbsUp className="size-3.5" aria-hidden /> Ya
                     </button>
                   </div>
@@ -133,7 +138,7 @@ function DaftarAlasan({ alasan }: { alasan: Alasan[] }) {
           <span className={`mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border ${a.nada === 'cocok' ? 'border-emerald-500 text-emerald-600' : 'border-amber-500 text-amber-600'}`} aria-hidden>
             {a.nada === 'cocok' ? <Check className="size-3" /> : <Info className="size-3" />}
           </span>
-          <p className="text-[13.5px] leading-relaxed text-slate-600">{a.teks}</p>
+          <p className="text-[14.5px] leading-relaxed text-slate-600">{a.teks}</p>
         </li>
       ))}
     </ul>
@@ -144,7 +149,7 @@ function Blok({ judul, keterangan, children }: { judul: string; keterangan?: str
   return (
     <section>
       <h3 className="text-[15px] font-semibold text-slate-900">
-        {judul} {keterangan && <span className="text-[12.5px] font-normal text-slate-400">{keterangan}</span>}
+        {judul} {keterangan && <span className="text-[13.5px] font-normal text-slate-400">{keterangan}</span>}
       </h3>
       <div className="mt-3">{children}</div>
     </section>
@@ -161,9 +166,9 @@ function TabAnalisa({ d }: { d: Detail }) {
         <BusurSkor skor={skor} />
         <h2 className="mt-1 text-[15px] font-semibold text-slate-900">Skor Kecocokan dengan Profesi</h2>
         {skor !== null && <div className="mt-2.5"><LencanaPita skor={skor} /></div>}
-        {d.ringkas && <p className="mt-2 text-[12.5px] text-slate-500">Peringkat {d.ringkas.peringkat} untukmu</p>}
+        {d.ringkas && <p className="mt-2 text-[13.5px] text-slate-500">Peringkat {d.ringkas.peringkat} untukmu</p>}
         {d.tersaring && (
-          <p className="mt-3 max-w-sm text-center text-[12.5px] leading-relaxed text-amber-700">
+          <p className="mt-3 max-w-sm text-center text-[13.5px] leading-relaxed text-amber-700">
             Profesi ini tidak dinilai karena syarat mutlaknya tidak terpenuhi. {d.tersaring.alasan.map((a) => a.pesan).join(' ')}
           </p>
         )}
@@ -173,27 +178,28 @@ function TabAnalisa({ d }: { d: Detail }) {
       {n ? (
         <section className="rounded-2xl border border-slate-200 p-4">
           <h3 className="text-[15px] font-semibold text-slate-900">Rincian Skor</h3>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-slate-500">
-            Kecocokan profil (KBF) {persen(n.kbf.skor)} dan kecocokan skill (CBF) {persen(n.cbf.skor)} digabung menjadi {persen(n.skor)}.
+          <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
+            Kecocokan profil {persen(n.kbf.skor)} dan kecocokan skill {persen(n.cbf.skor)} digabung menjadi {persen(n.skor)}.
           </p>
+          <p className="mt-1 text-[12px] text-slate-400">Istilah penelitian: kecocokan profil = KBF (knowledge-based filtering), kecocokan skill = CBF (content-based filtering).</p>
           <dl className="mt-4 flex flex-col gap-3.5">
             {komponenAda(n).map((k) => (
               <div key={k} className={n.kbf.bobot[k] === 0 ? 'opacity-45' : ''}>
-                <div className="mb-1.5 flex justify-between gap-3 text-[13px]">
-                  <dt className="text-slate-700">{NAMA_KOMPONEN[k]} <span className="text-[11.5px] text-slate-400">· bobot {persen(n.kbf.bobot[k] ?? 0)}</span></dt>
+                <div className="mb-1.5 flex justify-between gap-3 text-[14px]">
+                  <dt className="text-slate-700">{NAMA_KOMPONEN[k]} <span className="text-[12px] text-slate-400">· bobot {persen(n.kbf.bobot[k] ?? 0)}</span></dt>
                   <dd className="font-semibold tabular-nums text-slate-900">{persen(n.kbf.komponen[k] ?? 0)}</dd>
                 </div>
                 <Batang nilai={n.kbf.komponen[k] ?? 0} />
               </div>
             ))}
             <div>
-              <div className="mb-1.5 flex justify-between gap-3 text-[13px]">
+              <div className="mb-1.5 flex justify-between gap-3 text-[14px]">
                 <dt className="text-slate-700">Kecocokan skill</dt>
                 <dd className="font-semibold tabular-nums text-slate-900">{persen(n.cbf.skor)}</dd>
               </div>
               <Batang nilai={n.cbf.skor} warna="bg-indigo-500" alas="bg-indigo-100" />
               {n.cbf.kosinus !== undefined && (
-                <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-500">
+                <p className="mt-1.5 text-[12px] leading-relaxed text-slate-500">
                   Gabungan dua hal: <strong className="font-semibold text-slate-700">searah {persen(n.cbf.kosinus)}</strong> (skill-mu
                   mengarah ke kebutuhan profesi ini) dan <strong className="font-semibold text-slate-700">lengkap {persen(n.cbf.cakupan)}</strong> (porsi
                   kebutuhan yang sudah kamu kuasai).
@@ -205,8 +211,8 @@ function TabAnalisa({ d }: { d: Detail }) {
         </section>
       ) : d.ringkas && (
         <section className="rounded-2xl bg-violet-50 px-4 py-3.5">
-          <p className="text-[13px] leading-relaxed text-slate-700">
-            Profesi ini di luar rekomendasi teratasmu: kecocokan profil (KBF) {persen(d.ringkas.skor_kbf)}, kecocokan skill (CBF) {persen(d.ringkas.skor_cbf)}.
+          <p className="text-[14px] leading-relaxed text-slate-700">
+            Profesi ini di luar rekomendasi teratasmu: kecocokan profil {persen(d.ringkas.skor_kbf)}, kecocokan skill {persen(d.ringkas.skor_cbf)}.
           </p>
         </section>
       )}
@@ -218,7 +224,7 @@ function TabAnalisa({ d }: { d: Detail }) {
           banding={Object.fromEntries([...'RIASEC'].map((t) => [t, (p.riasec[t] - 1) / 6]))}
         />
       </Blok>
-      <p className="text-[11px] leading-relaxed text-slate-400">
+      <p className="text-[12px] leading-relaxed text-slate-400">
         Profil minat profesi dari O*NET: {p.soc_judul} ({p.soc_code}), keyakinan padanan {KEYAKINAN[p.soc_keyakinan] ?? p.soc_keyakinan}.{p.soc_catatan && ` ${p.soc_catatan}.`}
       </p>
     </div>
@@ -242,15 +248,15 @@ function PenahanSkor({ n, alpha }: { n: NonNullable<Detail['penilaian']>; alpha:
   const skill = hilang.find((h) => h.skill)
   return (
     <div className="mt-5 rounded-xl bg-slate-50 px-4 py-3.5">
-      <p className="text-[13px] font-semibold text-slate-900">Dari mana {Math.round((1 - n.skor) * 100)} poin yang hilang?</p>
+      <p className="text-[14px] font-semibold text-slate-900">Dari mana {Math.round((1 - n.skor) * 100)} poin yang hilang?</p>
       <ul className="mt-2 flex flex-col gap-1">
         {hilang.map((h) => (
-          <li key={h.nama} className="flex justify-between gap-3 text-[12.5px] text-slate-600">
+          <li key={h.nama} className="flex justify-between gap-3 text-[13.5px] text-slate-600">
             <span>{h.nama}</span><span className="tabular-nums font-semibold text-slate-900">−{Math.round(h.poin)} poin</span>
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-[11.5px] leading-relaxed text-slate-500">
+      <p className="mt-3 text-[12px] leading-relaxed text-slate-500">
         Skor akhir = {Math.round(alpha * 100)}% kecocokan profil (minat, bidang, pengalaman, finansial) + {Math.round((1 - alpha) * 100)}% kecocokan skill.
         {skill && skill.poin >= 10 && ' Kecocokan skill tinggi kalau skill-mu searah dengan kebutuhan profesi ini DAN sudah menutup sebagian besar kebutuhannya. Skill di luar kebutuhan profesi menurunkan keserahannya; skill yang belum dimiliki, atau baru bertingkat Dasar dan Menengah, menurunkan kelengkapannya.'}
       </p>
@@ -267,8 +273,8 @@ function TabSkill({ d }: { d: Detail }) {
         <div className="flex items-start gap-3 rounded-2xl border border-slate-200 px-3.5 py-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-600"><GraduationCap className="size-5" aria-hidden /></span>
           <div className="min-w-0">
-            <p className="text-[13.5px] font-semibold leading-snug text-slate-900">Minimum {p.pendidikan_min_label}</p>
-            <p className="mt-0.5 text-[12.5px] leading-snug text-slate-400">
+            <p className="text-[14.5px] font-semibold leading-snug text-slate-900">Minimum {p.pendidikan_min_label}</p>
+            <p className="mt-0.5 text-[13.5px] leading-snug text-slate-400">
               {p.pengalaman_min_tahun === 0 ? 'Terbuka untuk lulusan baru' : `Pengalaman minimum ${p.pengalaman_min_tahun} tahun`}
             </p>
           </div>
@@ -279,13 +285,13 @@ function TabSkill({ d }: { d: Detail }) {
         <img src="/ilustrasi/skill-gap.webp" alt="" className="pointer-events-none absolute -right-6 bottom-0 h-[86%] w-auto object-contain" />
         <div className="relative max-w-[64%]">
           <p className="text-[15px] font-bold text-violet-700">Skill Gap Analysis</p>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-slate-600">
+          <p className="mt-1 text-[13.5px] leading-relaxed text-slate-600">
             Kamu memenuhi <strong className="font-semibold text-slate-900">{g.wajib_terpenuhi} dari {g.wajib_total}</strong> skill wajib. Masih ada {g.belum.length} skill yang bisa dikembangkan.
           </p>
         </div>
       </section>
       {p.skill_sumber === 'kurasi' && (
-        <p className="-mt-3 text-[11.5px] leading-relaxed text-amber-700">Daftar skill profesi ini hasil kurasi dan belum divalidasi dengan data lowongan.</p>
+        <p className="-mt-3 text-[12px] leading-relaxed text-amber-700">Daftar skill profesi ini hasil kurasi dan belum divalidasi dengan data lowongan.</p>
       )}
 
       <Blok judul="Perlu Dikembangkan" keterangan={`(${g.belum.length} skill, dari yang paling penting)`}>
@@ -300,7 +306,7 @@ function TabSkill({ d }: { d: Detail }) {
 }
 
 function DaftarSkill({ daftar, kosong, belajar = false }: { daftar: SkillProfesi[]; kosong: string; belajar?: boolean }) {
-  if (daftar.length === 0) return <p className="text-[13px] text-slate-400">{kosong}</p>
+  if (daftar.length === 0) return <p className="text-[14px] text-slate-400">{kosong}</p>
   return <ul>{daftar.map((s) => <BarisSkill key={s.skill_id} s={s} belajar={belajar} />)}</ul>
 }
 
@@ -310,15 +316,15 @@ function BarisSkill({ s, belajar }: { s: SkillProfesi; belajar: boolean }) {
         <li className="border-b border-slate-200 py-3 last:border-b-0">
           <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[13.5px] font-semibold leading-snug text-slate-900">
+            <p className="text-[14.5px] font-semibold leading-snug text-slate-900">
               {s.nama}
-              {s.wajib && <span className="ml-2 rounded-md bg-amber-50 px-1.5 py-0.5 align-middle text-[11px] font-medium text-amber-700">Wajib</span>}
+              {s.wajib && <span className="ml-2 rounded-md bg-amber-50 px-1.5 py-0.5 align-middle text-[12px] font-medium text-amber-700">Wajib</span>}
             </p>
-            {s.catatan && <p className="mt-0.5 text-[12.5px] leading-snug text-slate-400">{s.catatan}</p>}
+            {s.catatan && <p className="mt-0.5 text-[13.5px] leading-snug text-slate-400">{s.catatan}</p>}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1 text-right">
-            {s.label_tingkat && <p className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">{s.label_tingkat}</p>}
-            {belajar ? b.tombol : s.bobot > 0 && <p className="text-[11.5px] tabular-nums text-slate-400">bobot {s.bobot}</p>}
+            {s.label_tingkat && <p className="rounded-md bg-emerald-50 px-2 py-0.5 text-[12px] font-medium text-emerald-700">{s.label_tingkat}</p>}
+            {belajar ? b.tombol : s.bobot > 0 && <p className="text-[12px] tabular-nums text-slate-400">bobot {s.bobot}</p>}
           </div>
           </div>
           {belajar && b.isi}
@@ -335,23 +341,23 @@ function TabInsight({ d }: { d: Detail }) {
         <ul>
           {[['Batas bawah', p.gaji_min], ['Median', p.gaji_median], ['Batas atas', p.gaji_maks]].map(([nama, nilai]) => (
             <li key={nama} className="flex items-center justify-between gap-3 border-b border-slate-200 py-3 last:border-b-0">
-              <p className="text-[13.5px] font-semibold text-slate-900">{nama}</p>
-              <p className="shrink-0 text-[13.5px] font-bold text-slate-900">{rupiah(nilai as number)}/bulan</p>
+              <p className="text-[14.5px] font-semibold text-slate-900">{nama}</p>
+              <p className="shrink-0 text-[14.5px] font-bold text-slate-900">{rupiah(nilai as number)}/bulan</p>
             </li>
           ))}
         </ul>
-        <p className="mt-2.5 text-[11px] text-slate-400">Jenjang {p.senioritas}. Sumber: pengolahan lowongan kerja LinkedIn Indonesia 2025.</p>
+        <p className="mt-2.5 text-[12px] text-slate-400">Jenjang {p.senioritas}. Sumber: pengolahan lowongan kerja LinkedIn Indonesia 2025.</p>
       </Blok>
 
       <section className="flex items-center justify-between gap-3 rounded-2xl bg-violet-50 px-4 py-3.5">
         <div className="min-w-0">
           <h3 className="text-[14.5px] font-semibold text-slate-900">Pola Kerja</h3>
-          <p className="mt-0.5 text-[11.5px] leading-snug text-slate-500">Lowongan terbanyak: {p.semua_kota ? 'semua kota besar Indonesia' : p.lokasi.join(', ')}</p>
+          <p className="mt-0.5 text-[12px] leading-snug text-slate-500">Lowongan terbanyak: {p.semua_kota ? 'semua kota besar Indonesia' : p.lokasi.join(', ')}</p>
         </div>
         <p className="shrink-0 text-[15px] font-bold capitalize text-slate-900">{p.pola_kerja.join(' / ')}</p>
       </section>
       {d.catatan_lokasi && (
-        <p className="-mt-4 flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-[12.5px] leading-relaxed text-amber-800">
+        <p className="-mt-4 flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 text-[13.5px] leading-relaxed text-amber-800">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {d.catatan_lokasi}
         </p>
       )}
@@ -359,7 +365,7 @@ function TabInsight({ d }: { d: Detail }) {
       <Blok judul="Tanggung Jawab Utama">
         <ul>
           {p.tanggung_jawab.map((t) => (
-            <li key={t} className="border-b border-slate-200 py-3 text-[13.5px] leading-snug text-slate-900 first-letter:uppercase last:border-b-0">{t}</li>
+            <li key={t} className="border-b border-slate-200 py-3 text-[14.5px] leading-snug text-slate-900 first-letter:uppercase last:border-b-0">{t}</li>
           ))}
         </ul>
       </Blok>

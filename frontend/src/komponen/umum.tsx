@@ -9,7 +9,7 @@ export function Memuat() {
 }
 
 export function Galat({ pesan }: { pesan: string }) {
-  return <p className="rounded-xl bg-rose-50 px-4 py-3 text-[13px] text-rose-700">{pesan}</p>
+  return <p className="rounded-xl bg-rose-50 px-4 py-3 text-[14px] text-rose-700">{pesan}</p>
 }
 
 export function Batang({ nilai, warna = 'bg-violet-600', alas = 'bg-violet-100' }: { nilai: number; warna?: string; alas?: string }) {
@@ -79,7 +79,7 @@ export function Radar({ sumbu, kamu, banding, labelBanding = 'Profesi' }: {
         {banding && <polygon points={bidang(banding)} fill="#94A3B833" stroke="#94A3B8" strokeWidth={1.5} strokeDasharray="4 3" />}
         <polygon points={bidang(kamu)} fill="#7C3AED33" stroke="#7C3AED" strokeWidth={2} />
       </svg>
-      <figcaption className="flex justify-center gap-4 text-[11.5px] text-slate-500">
+      <figcaption className="flex justify-center gap-4 text-[12px] text-slate-500">
         <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-violet-600" /> Kamu</span>
         {banding && <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-slate-400" /> {labelBanding}</span>}
       </figcaption>

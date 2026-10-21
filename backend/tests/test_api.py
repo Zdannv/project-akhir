@@ -207,3 +207,37 @@ def test_sumber_belajar_dan_panduan(klien):
     klien.put(f"/api/rekomendasi/{rid}/target", json={"profesi_id": "C001"})
     r = klien.get(f"/api/rekomendasi/{rid}/roadmap").json()
     assert r["target"]["proyek"] and all("belajar" in s for t in r["tahap"] for s in t["skill"])
+
+
+def test_kode_hasil(klien):
+    rid = klien.post("/api/rekomendasi", json=masukan()).json()["id"]
+    kode = rid[:10].upper()
+    assert klien.get(f"/api/kode/{kode[:5]}-{kode[5:]}").json()["id"] == rid
+    assert klien.get(f"/api/kode/{rid[:9]}").status_code == 404      # terlalu pendek
+    assert klien.get("/api/kode/zzzzzzzzzz").status_code == 404     # bukan hex
+
+
+def test_hapus_seluruh_rantai(klien):
+    lama = klien.post("/api/rekomendasi", json=masukan()).json()["id"]
+    baru = klien.post("/api/rekomendasi", json=masukan(induk=lama)).json()["id"]
+    pid = klien.get(f"/api/rekomendasi/{baru}").json()["hasil"]["rekomendasi"][0]["profesi_id"]
+    klien.post(f"/api/rekomendasi/{baru}/umpan-balik", json={"penilaian": {pid: True}})
+    klien.post(f"/api/rekomendasi/{baru}/sus", json={"jawaban": [3] * 10})
+
+    assert klien.delete(f"/api/rekomendasi/{baru}").status_code == 204
+    assert klien.get(f"/api/rekomendasi/{baru}").status_code == 404
+    assert klien.get(f"/api/rekomendasi/{lama}").status_code == 404
+    assert klien.delete(f"/api/rekomendasi/{baru}").status_code == 404
+
+
+def test_roadmap_berurutan_dan_berestimasi(klien):
+    rid = klien.post("/api/rekomendasi", json=masukan(skill={})).json()["id"]
+    pid = klien.get(f"/api/rekomendasi/{rid}").json()["hasil"]["rekomendasi"][0]["profesi_id"]
+    klien.put(f"/api/rekomendasi/{rid}/target", json={"profesi_id": pid})
+    peta = klien.get(f"/api/rekomendasi/{rid}/roadmap").json()
+    urutan = ["Dasar", "Inti", "Framework & alat", "Soft skill"]
+    for t in peta["tahap"]:
+        lapis = [urutan.index(s["lapis"]) for s in t["skill"]]
+        assert lapis == sorted(lapis)
+        assert t["estimasi_jam"] == sum(s["estimasi_jam"] for s in t["skill"]) > 0
+        assert t["sisa_jam"] == t["estimasi_jam"]          # belum ada yang dicentang

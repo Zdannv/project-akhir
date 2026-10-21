@@ -199,6 +199,22 @@ def _ringkas_target(r: dict) -> dict | None:
             "progres": peta["progres"], "awal": peta["awal"], "proyeksi": peta["proyeksi"]}
 
 
+@app.get("/api/kode/{kode}")
+def buka_kode(kode: str) -> dict:
+    """Kode hasil (10 karakter awal id) menjadi id lengkap, untuk membuka hasil di perangkat lain."""
+    rid = db.id_dari_kode(kode)
+    if rid is None:
+        raise HTTPException(404, "kode hasil tidak ditemukan. Periksa lagi ketikannya.")
+    return {"id": rid}
+
+
+@app.delete("/api/rekomendasi/{rid}", status_code=204)
+def hapus_rekomendasi(rid: str) -> None:
+    """Hak responden menarik datanya: isian, penilaian, SUS, dan roadmap dihapus permanen."""
+    _responden(rid)
+    db.hapus_responden(rid)
+
+
 @app.get("/api/rekomendasi/{rid}/masukan")
 def ambil_masukan(rid: str) -> dict:
     """Jawaban mentah, untuk mengisi ulang formulir saat pengguna mengubah jawabannya."""

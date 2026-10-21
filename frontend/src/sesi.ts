@@ -16,3 +16,11 @@ export function ingatHasil(id: string): void {
     // Penyimpanan diblokir: aplikasinya tetap jalan, hanya tidak mengingat.
   }
 }
+
+export function lupakanHasil(id: string): void {
+  try {
+    if (localStorage.getItem(KUNCI) === id) localStorage.removeItem(KUNCI)
+  } catch {
+    // Sama seperti di atas.
+  }
+}
