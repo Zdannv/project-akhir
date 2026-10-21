@@ -24,6 +24,8 @@ Ia berkas `data/kb/basis_pengetahuan.json` yang ikut ter-deploy bersama API.
 1. Buka proyek Supabase → **SQL Editor**.
 2. Tempel isi `supabase/migrations/0001_skema.sql` → **Run**.
 3. Pesan terakhirnya harus `0001: tabel penyimpanan siap, terkunci untuk kunci publik`.
+4. Tempel isi `supabase/migrations/0002_evaluasi_penjelasan.sql` → **Run**. Tanpa
+   ini, penyimpanan halaman Penilaian gagal karena kolom `sus.penjelasan` belum ada.
 
 ## 2. Supabase: ambil connection string
 
@@ -43,7 +45,8 @@ String ini memuat sandi. Jangan tempel di chat, di kode, atau di repo.
 ## 3. Vercel: impor repo
 
 1. **Add New → Project** → impor repo GitHub ini.
-2. Framework Preset: **Other**. Root Directory: biarkan kosong. Perintah build
+2. Framework/Application Preset: **Other**, bukan **Services**, walaupun Vercel
+   mendeteksi `backend/` dan `frontend/` sebagai aplikasi terpisah. Root Directory: biarkan kosong. Perintah build
    dan folder keluaran sudah diatur `vercel.json`.
 3. **Environment Variables** (Production dan Preview):
 
