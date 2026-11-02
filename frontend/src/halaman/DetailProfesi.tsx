@@ -179,9 +179,9 @@ function TabAnalisa({ d }: { d: Detail }) {
         <section className="rounded-2xl border border-slate-200 p-4">
           <h3 className="text-[15px] font-semibold text-slate-900">Rincian Skor</h3>
           <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
-            Kecocokan profil {persen(n.kbf.skor)} dan kecocokan skill {persen(n.cbf.skor)} digabung menjadi {persen(n.skor)}.
+            Kecocokan profil {persen(n.kbf.skor)} dan kecocokan skill {persen(n.cbf.skor)}{n.knn ? `, ditambah kemiripan dengan profesional ${persen(n.knn.skor)},` : ''} digabung menjadi {persen(n.skor)}.
           </p>
-          <p className="mt-1 text-[12px] text-slate-400">Istilah penelitian: kecocokan profil = KBF (knowledge-based filtering), kecocokan skill = CBF (content-based filtering).</p>
+          <p className="mt-1 text-[12px] text-slate-400">Istilah penelitian: kecocokan profil = KBF (knowledge-based filtering), kecocokan skill = CBF (content-based filtering){n.knn ? ', kemiripan dengan profesional = kNN (collaborative filtering)' : ''}.</p>
           <dl className="mt-4 flex flex-col gap-3.5">
             {komponenAda(n).map((k) => (
               <div key={k} className={n.kbf.bobot[k] === 0 ? 'opacity-45' : ''}>
@@ -206,6 +206,21 @@ function TabAnalisa({ d }: { d: Detail }) {
                 </p>
               )}
             </div>
+            {n.knn && (
+              <div>
+                <div className="mb-1.5 flex justify-between gap-3 text-[14px]">
+                  <dt className="text-slate-700">Kemiripan dengan profesional <span className="text-[12px] text-slate-400">· bobot {persen(n.knn.bobot)}</span></dt>
+                  <dd className="font-semibold tabular-nums text-slate-900">{persen(n.knn.skor)}</dd>
+                </div>
+                <Batang nilai={n.knn.skor} warna="bg-emerald-500" alas="bg-emerald-100" />
+                <p className="mt-1.5 text-[12px] leading-relaxed text-slate-500">
+                  {n.knn.n_tetangga > 0
+                    ? `${n.knn.n_tetangga} dari ${n.knn.k} profesional yang profilnya paling mirip denganmu bekerja di profesi ini.`
+                    : `Tidak ada di antara ${n.knn.k} profesional yang paling mirip denganmu yang bekerja di profesi ini.`}
+                  {' '}Bobotnya bertambah seiring makin banyak profesional mengisi ({n.knn.n_kasus} orang saat ini).
+                </p>
+              </div>
+            )}
           </dl>
           <PenahanSkor n={n} alpha={d.alpha} />
         </section>
@@ -238,11 +253,14 @@ function TabAnalisa({ d }: { d: Detail }) {
  *   CBF  : (1 - alpha) x (1 - kemiripan skill)
  */
 function PenahanSkor({ n, alpha }: { n: NonNullable<Detail['penilaian']>; alpha: number }) {
+  // Dengan kNN, bagian hybrid KBF + CBF hanya menyumbang (1 - w) dari skor.
+  const w = n.knn?.bobot ?? 0
   const hilang = [
     ...komponenAda(n).map((k) => ({
-      nama: NAMA_KOMPONEN[k].replace(/ \(.*\)/, ''), poin: alpha * (n.kbf.bobot[k] ?? 0) * (1 - (n.kbf.komponen[k] ?? 0)) * 100, skill: false,
+      nama: NAMA_KOMPONEN[k].replace(/ \(.*\)/, ''), poin: (1 - w) * alpha * (n.kbf.bobot[k] ?? 0) * (1 - (n.kbf.komponen[k] ?? 0)) * 100, skill: false,
     })),
-    { nama: 'Kecocokan skill', poin: (1 - alpha) * (1 - n.cbf.skor) * 100, skill: true },
+    { nama: 'Kecocokan skill', poin: (1 - w) * (1 - alpha) * (1 - n.cbf.skor) * 100, skill: true },
+    ...(n.knn ? [{ nama: 'Kemiripan dengan profesional', poin: w * (1 - n.knn.skor) * 100, skill: false }] : []),
   ].filter((h) => h.poin >= 1).sort((a, b) => b.poin - a.poin)
   if (hilang.length === 0) return null
   const skill = hilang.find((h) => h.skill)
@@ -257,7 +275,7 @@ function PenahanSkor({ n, alpha }: { n: NonNullable<Detail['penilaian']>; alpha:
         ))}
       </ul>
       <p className="mt-3 text-[12px] leading-relaxed text-slate-500">
-        Skor akhir = {Math.round(alpha * 100)}% kecocokan profil (minat, bidang, pengalaman, finansial) + {Math.round((1 - alpha) * 100)}% kecocokan skill.
+        Skor akhir = {Math.round((1 - w) * alpha * 100)}% kecocokan profil (minat, bidang, pengalaman, finansial) + {Math.round((1 - w) * (1 - alpha) * 100)}% kecocokan skill{w > 0 ? ` + ${Math.round(w * 100)}% kemiripan dengan profesional` : ''}.
         {skill && skill.poin >= 10 && ' Kecocokan skill tinggi kalau skill-mu searah dengan kebutuhan profesi ini DAN sudah menutup sebagian besar kebutuhannya. Skill di luar kebutuhan profesi menurunkan keserahannya; skill yang belum dimiliki, atau baru bertingkat Dasar dan Menengah, menurunkan kelengkapannya.'}
       </p>
     </div>

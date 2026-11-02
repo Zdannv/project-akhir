@@ -38,6 +38,7 @@ from dataclasses import replace
 from .hibrida import Konfigurasi, peringkat
 from .kb import BasisPengetahuan
 from .kbf import ProfilPengguna
+from .knn import Kasus
 
 # Skill yang dicentang di roadmap dianggap dikuasai pada tingkat menengah.
 TINGKAT_PROYEKSI = 2
@@ -87,7 +88,8 @@ TAHAP = [
 
 
 def susun(profil: ProfilPengguna, profesi_id: str, dicentang: set[str],
-          kb: BasisPengetahuan, konfig: Konfigurasi = Konfigurasi()) -> dict:
+          kb: BasisPengetahuan, konfig: Konfigurasi = Konfigurasi(),
+          kasus: list[Kasus] | None = None) -> dict:
     nama = kb.nama_skill()
     belajar = kb.belajar_skill()
     info = {sk["id"]: sk for sk in kb.skill}
@@ -118,10 +120,10 @@ def susun(profil: ProfilPengguna, profesi_id: str, dicentang: set[str],
     # Skill berbobot 0 tidak membawa informasi kecocokan, jadi tidak ikut ke
     # vektor proyeksi (tetap dihitung sebagai kemajuan).
     berbobot = {r["skill_id"] for r in belum if r["bobot"] > 0} & sah
-    awal = _posisi(profil, profesi_id, kb, konfig)
+    awal = _posisi(profil, profesi_id, kb, konfig, kasus)
     proyeksi = _posisi(
         replace(profil, skill=profil.skill | dict.fromkeys(berbobot, TINGKAT_PROYEKSI)),
-        profesi_id, kb, konfig,
+        profesi_id, kb, konfig, kasus,
     ) if berbobot else awal
 
     return {
@@ -137,8 +139,9 @@ def susun(profil: ProfilPengguna, profesi_id: str, dicentang: set[str],
     }
 
 
-def _posisi(profil: ProfilPengguna, profesi_id: str, kb: BasisPengetahuan, konfig: Konfigurasi) -> dict | None:
-    semua, _ = peringkat(profil, kb, konfig)
+def _posisi(profil: ProfilPengguna, profesi_id: str, kb: BasisPengetahuan, konfig: Konfigurasi,
+            kasus: list[Kasus] | None = None) -> dict | None:
+    semua, _ = peringkat(profil, kb, konfig, kasus)
     b = next((b for b in semua if b["profesi_id"] == profesi_id), None)
     if b is None:
         return None

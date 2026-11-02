@@ -27,6 +27,7 @@ from .cbf import LABEL_TINGKAT, kesenjangan_skill
 from .hibrida import Konfigurasi, rekomendasi
 from .kb import AKAR, muat_kb
 from .kbf import DOMISILI_LAIN, ProfilPengguna, catatan_lokasi  # noqa: F401
+from .knn import MIN_KECOCOKAN, Kasus, kasus_dari_masukan
 from .sus import BUTIR_PENJELASAN, BUTIR_SUS, periksa_penjelasan, skor_sus
 
 
@@ -160,10 +161,25 @@ def ambil_kuesioner() -> dict:
     }
 
 
+def _kasus(kecuali: str | None = None) -> list[Kasus]:
+    """Profesional yang merasa profesinya cocok, sebagai tetangga kNN.
+
+    Isian lama yang belum menanyakan kecocokan ikut dihitung; yang menjawab di
+    bawah MIN_KECOCOKAN tidak, karena profesi yang dijalaninya belum tentu
+    profesi yang cocok untuk profilnya.
+    """
+    kb = muat_kb()
+    profesi = {p["id"] for p in kb.profesi}
+    return [kasus_dari_masukan(r["profesi_aktual"], r["masukan"], q.skor_riasec(r["masukan"]["riasec"]))
+            for r in db.profesional_berlabel(kecuali)
+            if r["profesi_aktual"] in profesi
+            and (r["masukan"].get("kecocokan_profesi") or MIN_KECOCOKAN) >= MIN_KECOCOKAN]
+
+
 @app.post("/api/rekomendasi", status_code=201)
 def buat_rekomendasi(m: Masukan) -> dict:
     profil = _profil(m)
-    hasil = rekomendasi(profil, muat_kb(), Konfigurasi())
+    hasil = rekomendasi(profil, muat_kb(), Konfigurasi(), _kasus(m.induk))
     hasil["profil"] = {"riasec": profil.riasec}
     if m.induk and db.ambil_responden(m.induk) is None:
         raise HTTPException(422, "isian sebelumnya tidak ditemukan")
@@ -194,7 +210,8 @@ def _ringkas_target(r: dict) -> dict | None:
     if not r["target"]:
         return None
     kb = muat_kb()
-    peta = rm.susun(ev.profil_dari_masukan(r["masukan"], kb), r["target"], r["centang"], kb)
+    peta = rm.susun(ev.profil_dari_masukan(r["masukan"], kb), r["target"], r["centang"], kb,
+                    kasus=_kasus(r["id"]))
     return {"profesi_id": r["target"], "nama": kb.cari_profesi(r["target"])["nama"],
             "progres": peta["progres"], "awal": peta["awal"], "proyeksi": peta["proyeksi"]}
 
@@ -237,7 +254,8 @@ def ambil_roadmap(rid: str) -> dict:
         return {"target": None}
     kb = muat_kb()
     p = kb.cari_profesi(r["target"])
-    peta = rm.susun(ev.profil_dari_masukan(r["masukan"], kb), r["target"], r["centang"], kb)
+    peta = rm.susun(ev.profil_dari_masukan(r["masukan"], kb), r["target"], r["centang"], kb,
+                    kasus=_kasus(r["id"]))
     return {"target": {"profesi_id": p["id"], "nama": p["nama"], "sektor": p["sektor"],
                        "skill_sumber": p["skill_sumber"], "peta_belajar": p["peta_belajar"],
                        "proyek": p["proyek"]}, **peta}

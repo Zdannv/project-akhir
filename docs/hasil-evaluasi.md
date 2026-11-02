@@ -202,9 +202,32 @@ Pasangan yang paling sering tertukar di peringkat pertama (jawaban benar → teb
 - Data Scientist → Data Analyst: 30 lowongan
 - Data Analyst → Technical Writer: 30 lowongan
 
+### C.2 Komponen kNN (collaborative filtering berbasis tetangga)
+
+Validasi silang 5-lipat berstrata pada 863 lowongan (8 profesi). Tiap lowongan uji dicarikan tetangga terdekat di antara lowongan LATIH (cosine skill × IDF), lalu profesi tetangganya di-vote berbobot kemiripan. Bobot campuran w dan banyak tetangga k dipelajari dari data latih tiap lipatan (validasi dalam 80/20, MRR tertinggi), bukan ditentukan.
+
+Karena tetangga hanya berasal dari profesi yang ada di data, kNN otomatis memilih di antara 8 profesi itu. Pembanding yang adil karenanya CBF yang juga dibatasi ke profesi tersebut (acuan uji McNemar pada Hit@3 di bawah); CBF di antara 35 profesi tetap ditampilkan.
+
+| Konfigurasi | Hit@1 (95% CI) | Hit@3 | Hit@5 | MRR (95% CI) | p McNemar Hit@3 | p Wilcoxon RR |
+|---|---:|---:|---:|---:|---:|---:|
+| CBF saja | 34,1% (31,0%–37,3%) | 75,3% | 84,1% | 0,563 (0,541–0,586) | < 0,001 | < 0,001 |
+| CBF, dibatasi profesi di data | 49,2% (45,9%–52,6%) | 89,0% | 96,8% | 0,698 (0,678–0,719) | acuan | acuan |
+| kNN saja | 70,9% (67,8%–73,8%) | 93,9% | 96,9% | 0,825 (0,807–0,843) | < 0,001 | < 0,001 |
+| CBF + kNN (w, k dipelajari) | 70,3% (67,2%–73,3%) | 93,2% | 96,5% | 0,823 (0,804–0,842) | < 0,001 | < 0,001 |
+
+| Lipatan | w terpilih | k terpilih |
+|---:|---:|---:|
+| 1 | 0,7 | 5 |
+| 2 | 0,6 | 5 |
+| 3 | 0,4 | 40 |
+| 4 | 0,2 | 5 |
+| 5 | 0,4 | 10 |
+
+Rata-rata w terpilih 0,46. Nilai yang berbeda antarlipatan menunjukkan bobot campuran belum stabil pada data sebesar ini; di aplikasi porsi kNN dibatasi dan menyusut menurut banyaknya kasus (lihat app/knn.py).
+
 ## B. Data responden
 
-2 responden, 0 di antaranya profesional yang mengisi profesi aktual.
+3 responden, 0 di antaranya profesional yang mengisi profesi aktual.
 
 ### B.1 Hit Rate terhadap profesi aktual (uji pakar)
 
@@ -214,17 +237,24 @@ Belum ada responden profesional.
 
 | K | Precision@K | n responden |
 |---:|---:|---:|
-| 1 | – | 0 |
-| 3 | – | 0 |
-| 5 | – | 0 |
+| 1 | 100,0% | 1 |
+| 3 | 66,7% | 1 |
+| 5 | 60,0% | 1 |
 
 ### B.3 Usability (SUS)
 
-Belum ada jawaban SUS.
+Rata-rata **50,0** dari 1 responden (95% CI 50,0–50,0; ambang proposal: ≥ 68).
 
 ### B.3b Evaluasi penjelasan rekomendasi
 
-Belum ada jawaban.
+1 responden. Rata-rata keseluruhan **5,00** dari 5 (95% CI 5,00–5,00); 100,0% responden rata-ratanya ≥ 4.
+
+| Butir | Rata-rata |
+|---|---:|
+| Saya paham mengapa profesi-profesi tersebut direkomendasikan kepada saya. | 5,00 |
+| Rincian poin dan alasan membantu saya menilai apakah rekomendasinya tepat. | 5,00 |
+| Saya percaya rekomendasi profesi dari sistem ini. | 5,00 |
+| Penjelasan skill yang belum saya kuasai membuat saya tahu apa yang harus dipelajari. | 5,00 |
 
 ### B.4 Reliabilitas kuesioner (Cronbach's α)
 
@@ -246,13 +276,18 @@ Porsi rekomendasi yang dinilai relevan oleh responden pada tiap label. Label yan
 | Label | Porsi relevan | n penilaian |
 |---|---:|---:|
 | Sangat Cocok | – | 0 |
-| Cocok | – | 0 |
+| Cocok | 50,0% | 4 |
 | Cukup Cocok | 100,0% | 1 |
 | Kurang Cocok | – | 0 |
 
 ### B.5 Skill di luar pilihan
 
-Rata-rata 71.5 skill dipilih per responden. Skill yang diketik sendiri karena tidak ada di pilihan (bahan perluasan basis pengetahuan):
+Rata-rata 37.7 skill dipilih per responden. Skill yang diketik sendiri karena tidak ada di pilihan (bahan perluasan basis pengetahuan):
 
 Belum ada.
+
+
+### B.6 Komponen kNN pada responden profesional
+
+Baru 0 profesional yang merasa cocok dengan profesinya; uji leave-one-out dijalankan setelah ada minimal 10.
 

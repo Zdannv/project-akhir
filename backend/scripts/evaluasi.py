@@ -45,6 +45,7 @@ from app.evaluasi import (KONFIG_ABLASI, KONFIG_BASELINE, MIN_RELIABILITAS, NAMA
                           uji_berpasangan)
 from app.hibrida import peringkat  # noqa: E402
 from app.lowongan import baca_lowongan  # noqa: E402
+from app.knn import Kasus, idf, kemiripan, _vektor  # noqa: E402
 from app.kbf import saring  # noqa: E402
 from app.hibrida import Konfigurasi  # noqa: E402
 from app.kb import AKAR, BIG5, RIASEC, BasisPengetahuan, muat_kb  # noqa: E402
@@ -380,6 +381,135 @@ def uji_lowongan(kb: BasisPengetahuan, berkas: Path) -> dict | None:
             "tertukar": [(kb.cari_profesi(a)["nama"], kb.cari_profesi(b)["nama"], n) for (a, b), n in tertukar.most_common(6)]}
 
 
+# ── kNN: collaborative filtering berbasis tetangga ─────────────────────────
+GRID_W = [i / 10 for i in range(11)]
+GRID_K = [5, 10, 20, 40]
+
+
+def _lipatan(label: list[str], n: int, seed: int) -> list[int]:
+    """Nomor lipatan per kasus, berstrata per profesi supaya tiap lipatan
+    memuat proporsi profesi yang sama."""
+    acak = random.Random(seed)
+    per: dict[str, list[int]] = {}
+    for i, pid in enumerate(label):
+        per.setdefault(pid, []).append(i)
+    lip = [0] * len(label)
+    geser = 0
+    for pid in sorted(per):
+        idx = per[pid]
+        acak.shuffle(idx)
+        for j, i in enumerate(idx):
+            lip[i] = (j + geser) % n
+        geser += len(idx)
+    return lip
+
+
+def _urut_tetangga(pr: ProfilPengguna, latih: list[Kasus], bobot_idf: dict[str, float]) -> list[tuple[float, str]]:
+    u = _vektor(pr.skill, bobot_idf)
+    s = sorted(((kemiripan(pr, c, bobot_idf, u), i) for i, c in enumerate(latih)), key=lambda x: (-x[0], x[1]))
+    return [(v, latih[i].profesi_id) for v, i in s[: max(GRID_K)] if v > 0]
+
+
+def _skor_dari_tetangga(dekat: list[tuple[float, str]], k: int) -> dict[str, float]:
+    suara: dict[str, float] = {}
+    for v, pid in dekat[:k]:
+        suara[pid] = suara.get(pid, 0.0) + v
+    puncak = max(suara.values(), default=0.0)
+    return {pid: v / puncak for pid, v in suara.items()} if puncak else {}
+
+
+def _posisi_campur(target: str, cbf: dict[str, float], knn: dict[str, float], w: float) -> int:
+    urut = sorted(cbf, key=lambda pid: (-((1 - w) * cbf[pid] + w * knn.get(pid, 0.0)), -cbf[pid], pid))
+    return urut.index(target) + 1
+
+
+def _mrr(pos: list[int]) -> float:
+    return sum(1 / r for r in pos) / len(pos)
+
+
+def uji_knn_lowongan(kb: BasisPengetahuan, berkas: Path, lipatan: int = 5, seed: int = 42) -> dict | None:
+    """Validasi silang k-lipat pada lowongan nyata: CBF saja, kNN saja, dan
+    CBF + kNN dengan bobot campuran w dan banyak tetangga k DIPELAJARI dari
+    data latih tiap lipatan (validasi dalam 80/20), bukan ditentukan.
+
+    Lowongan uji tidak pernah menjadi tetangganya sendiri dan tidak ikut
+    menghitung IDF. Kasus latih hanya skill (lowongan tidak memuat minat), jadi
+    yang diuji di sini sisi keahlian kNN."""
+    if not berkas.exists():
+        return None
+    data = baca_lowongan(berkas, kb)
+    profil = [ProfilPengguna(riasec={t: 0.5 for t in RIASEC}, rank_pendidikan=6, domisili="Jakarta",
+                             bersedia_relokasi=True, ekspektasi_gaji=0, punya_tanggungan=False,
+                             skill={s: 2 for s in x["skill"]}) for x in data]
+    label = [x["profesi_id"] for x in data]
+    kasus = [Kasus(pid, pr.skill) for pid, pr in zip(label, profil)]
+    # Skor CBF tidak bergantung pada lipatan: dihitung sekali per lowongan.
+    cbf = [{b["profesi_id"]: b["cbf"]["skor"] for b in peringkat(pr, kb, Konfigurasi(alpha=0.0))[0]} for pr in profil]
+    lip = _lipatan(label, lipatan, seed)
+
+    # "CBF, 8 profesi" adalah pembanding yang adil untuk kNN: tetangga kNN hanya
+    # berasal dari profesi yang ada di data, jadi kNN otomatis memilih di antara
+    # profesi itu saja. Tanpa pembanding ini, keunggulan kNN sebagian hanya
+    # karena ruang pilihannya lebih sempit.
+    posisi = {"CBF saja": [0] * len(data), "CBF, dibatasi profesi di data": [0] * len(data),
+              "kNN saja": [0] * len(data), "CBF + kNN (w, k dipelajari)": [0] * len(data)}
+    pilihan = []
+    for f in range(lipatan):
+        latih = [i for i in range(len(data)) if lip[i] != f]
+        uji = [i for i in range(len(data)) if lip[i] == f]
+        # Validasi dalam: sebagian data latih menyisihkan 20% untuk memilih w dan k.
+        dalam = _lipatan([label[i] for i in latih], 5, seed + f)
+        l2 = [latih[j] for j in range(len(latih)) if dalam[j] != 0]
+        val = [latih[j] for j in range(len(latih)) if dalam[j] == 0]
+        b2 = idf([kasus[i] for i in l2])
+        dekat_val = {i: _urut_tetangga(profil[i], [kasus[j] for j in l2], b2) for i in val}
+        terbaik = max(((w, k) for w in GRID_W for k in GRID_K),
+                      key=lambda wk: (_mrr([_posisi_campur(label[i], cbf[i], _skor_dari_tetangga(dekat_val[i], wk[1]), wk[0])
+                                            for i in val]), -wk[0]))
+        w, k = terbaik
+        pilihan.append({"lipatan": f + 1, "w": w, "k": k})
+
+        b = idf([kasus[i] for i in latih])
+        ada = {label[i] for i in latih}
+        for i in uji:
+            knn = _skor_dari_tetangga(_urut_tetangga(profil[i], [kasus[j] for j in latih], b), k)
+            posisi["CBF saja"][i] = _posisi_campur(label[i], cbf[i], knn, 0.0)
+            posisi["CBF, dibatasi profesi di data"][i] = _posisi_campur(
+                label[i], {pid: v for pid, v in cbf[i].items() if pid in ada}, knn, 0.0)
+            posisi["kNN saja"][i] = _posisi_campur(label[i], cbf[i], knn, 1.0)
+            posisi["CBF + kNN (w, k dipelajari)"][i] = _posisi_campur(label[i], cbf[i], knn, w)
+
+    return {"n": len(data), "n_profesi": len(set(label)), "lipatan": lipatan, "pilihan": pilihan,
+            "hasil": ringkas(posisi, acuan="CBF, dibatasi profesi di data", k_uji=3)}
+
+
+def uji_knn_responden(kb: BasisPengetahuan) -> dict | None:
+    """Leave-one-out pada responden profesional yang merasa cocok dengan
+    profesinya: tiap orang diuji dengan profesional LAIN sebagai tetangga.
+    Membandingkan hybrid KBF + CBF dengan hybrid + kNN (bobot bawaan, menyusut
+    menurut banyaknya kasus)."""
+    from app import kuesioner as q
+    from app import penyimpanan as db
+    from app.knn import MIN_KECOCOKAN, kasus_dari_masukan
+    from app.evaluasi import profil_dari_masukan
+    if not db.tersedia():
+        return None
+    baris = [r for r in db.profesional_berlabel()
+             if kb.cari_profesi(r["profesi_aktual"])
+             and (r["masukan"].get("kecocokan_profesi") or MIN_KECOCOKAN) >= MIN_KECOCOKAN]
+    if len(baris) < MIN_RELIABILITAS:
+        return {"n": len(baris)}
+    kasus = [kasus_dari_masukan(r["profesi_aktual"], r["masukan"], q.skor_riasec(r["masukan"]["riasec"])) for r in baris]
+    posisi = {"Hybrid KBF + CBF": [], "Hybrid + kNN": []}
+    for i, r in enumerate(baris):
+        pr = profil_dari_masukan(r["masukan"], kb)
+        lain = kasus[:i] + kasus[i + 1:]
+        for nama, ks in (("Hybrid KBF + CBF", None), ("Hybrid + kNN", lain)):
+            semua, _ = peringkat(pr, kb, Konfigurasi(), ks)
+            posisi[nama].append(next((b["peringkat"] for b in semua if b["profesi_id"] == r["profesi_aktual"]), None))
+    return {"n": len(baris), "hasil": ringkas(posisi, acuan="Hybrid KBF + CBF", k_uji=3)}
+
+
 # ── Laporan ─────────────────────────────────────────────────────────────────
 def pct(x: float) -> str:
     return f"{x * 100:.1f}%".replace(".", ",")
@@ -485,7 +615,34 @@ def bagian_lanjut(sim: dict, low: dict | None) -> list[str]:
             for m in low["per_profesi"].values()], "",
           "Pasangan yang paling sering tertukar di peringkat pertama (jawaban benar → tebakan):", "",
           *[f"- {a} → {b}: {n} lowongan" for a, b, n in low["tertukar"]], ""]
+    kn = low.get("knn")
+    if kn:
+        rata_w = statistics.mean(x["w"] for x in kn["pilihan"])
+        L += ["### C.2 Komponen kNN (collaborative filtering berbasis tetangga)", "",
+              f"Validasi silang {kn['lipatan']}-lipat berstrata pada {kn['n']} lowongan ({kn['n_profesi']} profesi). "
+              "Tiap lowongan uji dicarikan tetangga terdekat di antara lowongan LATIH (cosine skill × IDF), lalu "
+              "profesi tetangganya di-vote berbobot kemiripan. Bobot campuran w dan banyak tetangga k dipelajari "
+              "dari data latih tiap lipatan (validasi dalam 80/20, MRR tertinggi), bukan ditentukan.", "",
+              "Karena tetangga hanya berasal dari profesi yang ada di data, kNN otomatis memilih di antara "
+              f"{kn['n_profesi']} profesi itu. Pembanding yang adil karenanya CBF yang juga dibatasi ke profesi "
+              "tersebut (acuan uji McNemar pada Hit@3 di bawah); CBF di antara 35 profesi tetap ditampilkan.", "",
+              *tabel_ci(kn["hasil"], 3), "",
+              "| Lipatan | w terpilih | k terpilih |", "|---:|---:|---:|",
+              *[f"| {x['lipatan']} | {d(x['w'], 1)} | {x['k']} |" for x in kn["pilihan"]], "",
+              f"Rata-rata w terpilih {d(rata_w, 2)}. Nilai yang berbeda antarlipatan menunjukkan bobot campuran "
+              "belum stabil pada data sebesar ini; di aplikasi porsi kNN dibatasi dan menyusut menurut banyaknya "
+              "kasus (lihat app/knn.py).", ""]
     return L
+
+
+def bagian_knn_responden(kr: dict | None) -> list[str]:
+    L = ["### B.6 Komponen kNN pada responden profesional", ""]
+    if not kr or "hasil" not in kr:
+        n = (kr or {}).get("n", 0)
+        return L + [f"Baru {n} profesional yang merasa cocok dengan profesinya; uji leave-one-out dijalankan "
+                    f"setelah ada minimal {MIN_RELIABILITAS}.", ""]
+    return L + [f"Leave-one-out pada {kr['n']} profesional: tiap orang diuji dengan profesional lain sebagai "
+                "tetangga. Uji McNemar pada Hit@3.", "", *tabel_ci(kr["hasil"], 3), ""]
 
 
 def laporan(sim: dict, resp: dict | None, argumen: argparse.Namespace, kb: BasisPengetahuan,
@@ -624,11 +781,14 @@ def main() -> None:
     kb = muat_kb()
     sim = simulasi(kb, a.persona, a.seed, a.sigma)
     low = uji_lowongan(kb, Path(a.lowongan).expanduser())
-    teks = laporan(sim, data_responden(kb), a, kb, low)
+    if low:
+        low["knn"] = uji_knn_lowongan(kb, Path(a.lowongan).expanduser(), seed=a.seed)
+    knn_resp = uji_knn_responden(kb)
+    teks = laporan(sim, data_responden(kb), a, kb, low) + "\n\n" + "\n".join(bagian_knn_responden(knn_resp))
     KELUARAN.write_text(teks + "\n", encoding="utf-8")
     # Angka yang sama dalam bentuk mesin, dibaca penyusun buku supaya naskah
     # tidak pernah berbeda dengan laporan ini.
-    KELUARAN_JSON.write_text(json.dumps({"simulasi": sim, "lowongan": low,
+    KELUARAN_JSON.write_text(json.dumps({"simulasi": sim, "lowongan": low, "knn_responden": knn_resp,
                                          "argumen": {**vars(a), "lowongan": Path(a.lowongan).name}},
                                         ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print(teks)

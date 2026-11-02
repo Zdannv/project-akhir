@@ -1,6 +1,12 @@
 """Tahap 2c — penggabungan (weighted hybrid) dan penyusunan Top-N.
 
-    Skor_Final = alpha * Skor_KBF + (1 - alpha) * Skor_CBF        alpha = 0,5
+    Skor_Hybrid = alpha * Skor_KBF + (1 - alpha) * Skor_CBF        alpha = 0,5
+    Skor_Final  = (1 - w) * Skor_Hybrid + w * Skor_kNN
+    w           = gamma * n / (n + kappa)       n = banyak kasus berlabel
+
+Komponen ketiga (knn.py) adalah collaborative filtering berbasis tetangga:
+profesi orang-orang yang paling mirip dengan pengguna. Tanpa kasus berlabel
+w = 0, sehingga hasilnya sama persis dengan hybrid dua komponen.
 
 Konfigurasi bawaan (alpha 0,5 dan kongruensi minat berbasis korelasi) berbeda
 dari buku proposal (alpha 0,6 dan indeks Iachan). Alasannya ada di
@@ -19,6 +25,7 @@ from dataclasses import asdict, dataclass
 from .cbf import kesenjangan_skill, skor_cbf
 from .kb import BasisPengetahuan
 from .kbf import ProfilPengguna, catatan_lokasi, saring, skor_kbf
+from .knn import GAMMA_BAWAAN, K_BAWAAN, KAPPA_BAWAAN, Kasus, bobot_campur, skor_knn
 from .kuesioner import kode_holland
 
 
@@ -30,11 +37,16 @@ class Konfigurasi:
     skema_bobot: str = "lengkap"    # "lengkap" | "proposal"; lihat kbf.py
     ukuran_cbf: str = "gabungan"    # "gabungan" | "kosinus"; lihat cbf.py
     saring_relokasi: bool = False   # penyaring mutlak relokasi; lihat kbf.alasan_tersaring
+    gamma_knn: float = GAMMA_BAWAAN # porsi maksimum kNN; lihat knn.py
+    kappa_knn: float = KAPPA_BAWAAN # 0 = porsi kNN tetap gamma, tanpa penyusutan
+    k_knn: int = K_BAWAAN
     top_n: int = 5
 
     def __post_init__(self) -> None:
         if not 0.0 <= self.alpha <= 1.0:
             raise ValueError("alpha harus di antara 0 dan 1")
+        if not 0.0 <= self.gamma_knn <= 1.0:
+            raise ValueError("gamma_knn harus di antara 0 dan 1")
         if self.top_n < 1:
             raise ValueError("top_n minimal 1")
 
@@ -45,22 +57,36 @@ KONFIG_PROPOSAL = Konfigurasi(alpha=0.6, metode_riasec="iachan", skema_bobot="pr
 
 
 def peringkat(profil: ProfilPengguna, kb: BasisPengetahuan,
-              konfig: Konfigurasi = Konfigurasi()) -> tuple[list[dict], list[dict]]:
-    """Semua profesi yang lolos, terurut; ditambah daftar yang tersaring."""
+              konfig: Konfigurasi = Konfigurasi(),
+              kasus: list[Kasus] | None = None) -> tuple[list[dict], list[dict]]:
+    """Semua profesi yang lolos, terurut; ditambah daftar yang tersaring.
+
+    `kasus` adalah orang berlabel untuk komponen kNN. Tanpa kasus, kNN tidak
+    ikut dan skornya sama dengan hybrid KBF + CBF.
+    """
     lolos, tersaring = saring(profil, kb, konfig.saring_relokasi)
+    w = bobot_campur(len(kasus or []), konfig.gamma_knn, konfig.kappa_knn)
+    knn = skor_knn(profil, kasus, konfig.k_knn) if w > 0 and kasus else {}
+    n_tetangga = sum(v["n_tetangga"] for v in knn.values())
     baris = []
     for p in lolos:
         kbf = skor_kbf(profil, p, konfig.metode_riasec, konfig.skema_bobot)
         cbf = skor_cbf(profil.skill, kb.skill_profesi(p["id"]), konfig.ruang_cbf, konfig.ukuran_cbf)
-        final = konfig.alpha * kbf["skor"] + (1 - konfig.alpha) * cbf["skor"]
-        baris.append({
+        hybrid = konfig.alpha * kbf["skor"] + (1 - konfig.alpha) * cbf["skor"]
+        b = {
             "profesi_id": p["id"],
             "nama": p["nama"],
             "sektor": p["sektor"],
-            "skor": round(final, 4),
             "kbf": kbf,
             "cbf": cbf,
-        })
+        }
+        if w > 0:
+            k = knn.get(p["id"], {"skor": 0.0, "porsi": 0.0, "n_tetangga": 0})
+            b["knn"] = {**k, "bobot": round(w, 4), "n_kasus": len(kasus or []), "k": n_tetangga}
+            b["skor"] = round((1 - w) * hybrid + w * k["skor"], 4)
+        else:
+            b["skor"] = round(hybrid, 4)
+        baris.append(b)
     # Seri diputus dengan skor KBF, lalu id, supaya urutannya deterministik.
     baris.sort(key=lambda b: (-b["skor"], -b["kbf"]["skor"], b["profesi_id"]))
     for i, b in enumerate(baris, start=1):
@@ -69,8 +95,8 @@ def peringkat(profil: ProfilPengguna, kb: BasisPengetahuan,
 
 
 def rekomendasi(profil: ProfilPengguna, kb: BasisPengetahuan,
-                konfig: Konfigurasi = Konfigurasi()) -> dict:
-    semua, tersaring = peringkat(profil, kb, konfig)
+                konfig: Konfigurasi = Konfigurasi(), kasus: list[Kasus] | None = None) -> dict:
+    semua, tersaring = peringkat(profil, kb, konfig, kasus)
     nama = kb.nama_skill()
     teratas = []
     for b in semua[: konfig.top_n]:
@@ -94,6 +120,7 @@ def rekomendasi(profil: ProfilPengguna, kb: BasisPengetahuan,
         "peringkat_lengkap": [
             {k: b[k] for k in ("peringkat", "profesi_id", "nama", "sektor", "skor")} | {
                 "skor_kbf": b["kbf"]["skor"], "skor_cbf": b["cbf"]["skor"],
+                **({"skor_knn": b["knn"]["skor"]} if "knn" in b else {}),
                 **_ringkas(kb.cari_profesi(b["profesi_id"]))}
             for b in semua
         ],
@@ -158,6 +185,10 @@ def susun_alasan(profil: ProfilPengguna, profesi: dict, baris: dict,
     lokasi = catatan_lokasi(profil, profesi)
     if lokasi:
         tambah("cocok" if profil.bersedia_relokasi else "perhatian", lokasi)
+    knn = baris.get("knn")
+    if knn and knn["n_tetangga"] > 0:
+        tambah("cocok", f"{knn['n_tetangga']} dari {knn['k']} profesional yang paling mirip denganmu "
+                        f"bekerja sebagai {profesi['nama']}.")
     if profil.punya_tanggungan and profesi["stabilitas"] >= 0.85:
         tambah("cocok", "Pola kerjanya relatif stabil, sesuai dengan tanggungan keluargamu.")
     return alasan

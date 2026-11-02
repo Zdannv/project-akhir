@@ -74,6 +74,8 @@ export type Rekomendasi = {
   kbf: { skor: number; komponen: Komponen; bobot: Komponen }
   /** `kosinus` tidak ada pada hasil yang dihitung sebelum ukuran gabungan dipakai. */
   cbf: { skor: number; cakupan: number; kosinus?: number }
+  /** Collaborative filtering berbasis tetangga; hanya ada kalau sudah ada profesional berlabel. */
+  knn?: { skor: number; porsi: number; n_tetangga: number; bobot: number; n_kasus: number; k: number }
   kode_holland: string
   gaji_min: number
   gaji_maks: number
@@ -90,6 +92,7 @@ export type Ringkas = {
   skor: number
   skor_kbf: number
   skor_cbf: number
+  skor_knn?: number
   gaji_min: number
   gaji_maks: number
   pola_kerja: string[]

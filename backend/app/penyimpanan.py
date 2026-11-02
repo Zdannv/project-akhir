@@ -266,16 +266,7 @@ def hapus_responden(rid: str) -> int:
     roadmap terhapus lewat ON DELETE CASCADE.
     """
     with koneksi() as k:
-        rantai, antre = set(), [rid]
-        while antre:
-            kini = antre.pop()
-            if kini in rantai:
-                continue
-            rantai.add(kini)
-            for b in k.jalankan("select id, induk from responden where id = ? or induk = ?", (kini, kini)):
-                antre.append(b["id"])
-                if b["induk"]:
-                    antre.append(b["induk"])
+        rantai = _rantai(k, rid)
         ada = [b["id"] for b in k.jalankan(
             f"select id from responden where id in ({','.join('?' * len(rantai))})", tuple(rantai))]
         if ada:
@@ -285,3 +276,35 @@ def hapus_responden(rid: str) -> int:
                 k.jalankan(f"delete from {tabel} where responden_id in ({','.join('?' * len(ada))})", tuple(ada))
             k.jalankan(f"delete from responden where id in ({','.join('?' * len(ada))})", tuple(ada))
     return len(ada)
+
+
+def _rantai(k: _Koneksi, rid: str) -> set[str]:
+    """Id isian ini beserta induk dan penerusnya: semua isian milik orang yang sama."""
+    rantai, antre = set(), [rid]
+    while antre:
+        kini = antre.pop()
+        if kini in rantai:
+            continue
+        rantai.add(kini)
+        for b in k.jalankan("select id, induk from responden where id = ? or induk = ?", (kini, kini)):
+            antre.append(b["id"])
+            if b["induk"]:
+                antre.append(b["induk"])
+    return rantai
+
+
+def profesional_berlabel(kecuali: str | None = None) -> list[dict]:
+    """Isian terakhir tiap profesional yang mengisi profesi aktualnya, untuk kNN.
+
+    Isian milik `kecuali` (dan rantai perbaruannya) tidak ikut: seorang
+    profesional yang mengubah jawabannya tidak boleh menjadi tetangganya
+    sendiri, karena itu membocorkan jawaban benarnya.
+    """
+    with koneksi() as k:
+        buang = _rantai(k, kecuali) if kecuali else set()
+        baris = k.jalankan(
+            "select id, profesi_aktual, masukan from responden where jenis = 'profesional' "
+            "and profesi_aktual is not null and id not in "
+            "(select induk from responden where induk is not null) order by dibuat")
+    return [{"id": b["id"], "profesi_aktual": b["profesi_aktual"], "masukan": _json(b["masukan"])}
+            for b in baris if b["id"] not in buang]

@@ -241,3 +241,25 @@ def test_roadmap_berurutan_dan_berestimasi(klien):
         assert lapis == sorted(lapis)
         assert t["estimasi_jam"] == sum(s["estimasi_jam"] for s in t["skill"]) > 0
         assert t["sisa_jam"] == t["estimasi_jam"]          # belum ada yang dicentang
+
+
+def test_profesional_menjadi_tetangga_kecuali_dirinya(klien):
+    def hasil(m):
+        rid = klien.post("/api/rekomendasi", json=m).json()["id"]
+        return rid, klien.get(f"/api/rekomendasi/{rid}").json()["hasil"]["peringkat_lengkap"]
+
+    pro = masukan(jenis_responden="profesional", profesi_aktual="C010", kecocokan_profesi=5)
+    rid, _ = hasil(pro)
+    # Pengguna baru dengan profil sama: profesional tadi tetangga terdekatnya.
+    _, baru = hasil(masukan())
+    assert next(b for b in baru if b["profesi_id"] == "C010")["skor_knn"] == 1.0
+    # Profesional yang mengubah jawabannya tidak bertetangga dengan isian lamanya.
+    _, ubah = hasil(pro | {"induk": rid})
+    assert "skor_knn" not in ubah[0]
+
+
+def test_profesional_tidak_cocok_tidak_jadi_tetangga(klien):
+    klien.post("/api/rekomendasi", json=masukan(jenis_responden="profesional", profesi_aktual="C010",
+                                                  kecocokan_profesi=2))
+    baru = klien.get(f"/api/rekomendasi/{klien.post('/api/rekomendasi', json=masukan()).json()['id']}").json()
+    assert "skor_knn" not in baru["hasil"]["peringkat_lengkap"][0]

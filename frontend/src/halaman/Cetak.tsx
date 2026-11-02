@@ -80,7 +80,8 @@ export default function Cetak() {
             </tbody>
           </table>
           <p className="mt-2 text-[12px] leading-relaxed text-slate-500">
-            Kecocokan = gabungan kecocokan profil (minat, bidang, kesiapan, kondisi) dan kecocokan skill, masing-masing berbobot sama.
+            Kecocokan = gabungan kecocokan profil (minat, bidang, kesiapan, kondisi) dan kecocokan skill, masing-masing berbobot sama
+            {h.rekomendasi[0]?.knn ? ', ditambah kemiripan dengan profesional TI yang profilnya paling mirip' : ''}.
           </p>
         </section>
 

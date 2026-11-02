@@ -67,7 +67,9 @@ function Isi({ id, d }: { id: string; d: Hasil }) {
         {n === 0 ? (
           <div className="p-4 sm:p-6"><Galat pesan="Tidak ada profesi yang lolos penyaringan dengan syarat yang kamu isi. Coba ubah pendidikan atau kesediaan relokasi." /></div>
         ) : (
-          <BarisKartu judul="Paling Cocok untukmu" keterangan={`${n} profesi teratas, dihitung dari kecocokan profil (minat, bidang, kesiapan, kondisi) dan kecocokan skill-mu, masing-masing setengah.`}
+          <BarisKartu judul="Paling Cocok untukmu" keterangan={h.rekomendasi[0]?.knn
+            ? `${n} profesi teratas, dari kecocokan profil (minat, bidang, kesiapan, kondisi), kecocokan skill-mu, dan profesi para profesional yang profilnya paling mirip denganmu.`
+            : `${n} profesi teratas, dihitung dari kecocokan profil (minat, bidang, kesiapan, kondisi) dan kecocokan skill-mu, masing-masing setengah.`}
             semua={{ ke: `/explore/${id}/bandingkan`, label: 'Bandingkan' }}>
             {h.peringkat_lengkap.slice(0, n).map((p) => <KartuProfesi key={p.profesi_id} id={id} p={p} alasan={alasan.get(p.profesi_id)} />)}
           </BarisKartu>

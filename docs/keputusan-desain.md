@@ -331,3 +331,38 @@ skill diurutkan menurut lapis kategori (dasar → bidang inti → framework dan
 alat → soft skill), lalu bobot. Estimasi jam per kategori adalah perkiraan
 kasar belajar mandiri sampai tingkat menengah dan ditampilkan sebagai
 perkiraan, bukan hasil pengukuran.
+
+### Komponen ketiga: kNN (collaborative filtering berbasis tetangga)
+
+Masukan pembimbing: KBF dan CBF menilai profesi hanya dari pengetahuan yang
+disusun penulis, sehingga sistem tidak belajar dari data. Komponen ketiga
+(`backend/app/knn.py`) menilai dari orang berlabel: profesional yang mengisi
+profesi aktualnya dan merasa cocok dengannya (kecocokan ≥ 4). Kemiripan =
+cosine vektor skill × IDF, dirata-rata dengan kemiripan minat (RIASEC dan
+bidang) bila tersedia; profesi tetangga di-vote berbobot kemiripan.
+
+    Skor_Final = (1 − w) · (α · KBF + (1 − α) · CBF) + w · kNN
+    w = γ · n / (n + κ),  γ = 0,3,  κ = 30,  k = 10
+
+Bobot menyusut menurut banyak kasus (n), jadi tanpa responden profesional
+hasilnya sama persis dengan hybrid dua komponen (cold start collaborative
+filtering) dan pengaruh kNN tumbuh seiring data terkumpul.
+
+**Kenapa lowongan tidak dipakai sebagai tetangga di aplikasi.** 863 lowongan
+LinkedIn hanya mencakup 8 profesi data/AI, dan ringkasan Jobstreet terlalu
+pendek untuk diekstrak skill-nya (median 0 skill). Tetangga dari lowongan akan
+membuat rekomendasi condong ke 8 profesi itu bagi semua pengguna. Lowongan
+dipakai untuk MEMBUKTIKAN metodenya: validasi silang 5-lipat (hasil-evaluasi.md
+bagian C.2) dengan w dan k dipelajari dari data latih tiap lipatan. Pembanding
+yang adil adalah CBF yang dibatasi ke 8 profesi yang sama, karena kNN otomatis
+hanya memilih di antara profesi yang ada di data.
+
+**Kenapa γ = 0,3, bukan rata-rata w hasil belajar (0,46).** Bobot hasil belajar
+berbeda-beda antarlipatan (0,2–0,7) dan dipelajari dari tetangga berbasis skill
+saja di 8 profesi. Di aplikasi tetangganya profesional dengan profil lengkap di
+35 profesi, yang sebarannya belum diketahui. Batas 0,3 dipilih konservatif dan
+dikalibrasi ulang dengan `uji_knn_responden` setelah ada ≥ 10 profesional.
+
+Profesional yang mengubah jawabannya tidak dijadikan tetangga bagi dirinya
+sendiri (seluruh rantai isiannya dikecualikan), karena itu membocorkan jawaban
+benarnya.

@@ -60,7 +60,7 @@ Vercel (antarmuka + API Python) dan Supabase (Postgres). Langkahnya ada di
 
 ```bash
 cd backend
-.venv/bin/python -m pytest                   # 49 uji: mesin, statistik, dan API
+.venv/bin/python -m pytest                   # 58 uji: mesin, kNN, statistik, dan API
 .venv/bin/python scripts/evaluasi.py         # menulis docs/hasil-evaluasi.md
 .venv/bin/python scripts/kalibrasi.py        # mencari bobot dari data responden profesional
 .venv/bin/python scripts/kalibrasi_riasec.py # profil RIASEC O*NET vs data profesional lokal

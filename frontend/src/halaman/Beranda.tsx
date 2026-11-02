@@ -18,7 +18,7 @@ const FAQ = [
   },
   {
     t: 'Bagaimana skor kecocokan dihitung?',
-    j: 'Setengah dari kecocokan profil: minat (RIASEC), minat pada bidang TI, kesiapan pengalaman, dan kondisi seperti ekspektasi gaji. Setengah lagi dari kecocokan skill: seberapa searah dan seberapa lengkap skill-mu dibanding kebutuhan profesi itu. Rinciannya bisa dilihat di setiap profesi.',
+    j: 'Setengah dari kecocokan profil: minat (RIASEC), minat pada bidang TI, kesiapan pengalaman, dan kondisi seperti ekspektasi gaji. Setengah lagi dari kecocokan skill: seberapa searah dan seberapa lengkap skill-mu dibanding kebutuhan profesi itu. Begitu cukup banyak profesional TI mengisi, ada bagian ketiga: profesi orang-orang yang profilnya paling mirip denganmu. Rinciannya bisa dilihat di setiap profesi.',
   },
   {
     t: 'Apakah perlu membuat akun?',
