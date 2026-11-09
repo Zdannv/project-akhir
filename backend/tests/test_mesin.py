@@ -206,8 +206,12 @@ def test_rumus_hibrida():
     for alpha in (0.0, 0.6, 1.0):
         semua, _ = peringkat(profil(), KB, Konfigurasi(alpha=alpha))
         for b in semua:
+            # Sisi skill = (1 - beta) CBF + beta kNN lowongan; tanpa berkas kasus sama dengan CBF.
+            low = b.get("knn_lowongan")
+            skill = (1 - low["bobot"]) * b["cbf"]["skor"] + low["bobot"] * low["skor"] if low else b["cbf"]["skor"]
+            assert b["skor_skill"] == pytest.approx(skill, abs=1e-4)
             assert b["skor"] == pytest.approx(
-                alpha * b["kbf"]["skor"] + (1 - alpha) * b["cbf"]["skor"], abs=1e-4)
+                alpha * b["kbf"]["skor"] + (1 - alpha) * b["skor_skill"], abs=1e-4)
         assert [b["skor"] for b in semua] == sorted((b["skor"] for b in semua), reverse=True)
 
 

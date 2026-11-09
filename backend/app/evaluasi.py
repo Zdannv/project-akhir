@@ -22,9 +22,12 @@ K = (1, 3, 5)
 
 NAMA_BAWAAN = "Hibrida bawaan (korelasi, α = 0,5)"
 NAMA_DENGAN_KEPRIBADIAN = "Hibrida dengan kepribadian (rancangan sebelumnya)"
+NAMA_TANPA_LOWONGAN = "Hibrida tanpa kNN lowongan (β = 0, rancangan sebelumnya)"
 KONFIG_ABLASI = {
     "KBF saja (korelasi, α = 1,0)": Konfigurasi(alpha=1.0),
-    "CBF saja (α = 0,0)": Konfigurasi(alpha=0.0),
+    "CBF saja (α = 0,0, tanpa kNN lowongan)": Konfigurasi(alpha=0.0, beta_lowongan=0.0),
+    "Sisi skill: CBF + kNN lowongan (α = 0,0)": Konfigurasi(alpha=0.0),
+    NAMA_TANPA_LOWONGAN: Konfigurasi(beta_lowongan=0.0),
     NAMA_BAWAAN: Konfigurasi(),
     # Bobot proposal: tanpa minat bidang dan kesiapan, tetapi dengan kepribadian 0,20 / 0,25.
     "Hibrida dengan bobot KBF proposal (α = 0,5)": Konfigurasi(skema_bobot="proposal"),

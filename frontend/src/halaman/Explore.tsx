@@ -69,7 +69,9 @@ function Isi({ id, d }: { id: string; d: Hasil }) {
         ) : (
           <BarisKartu judul="Paling Cocok untukmu" keterangan={h.rekomendasi[0]?.knn
             ? `${n} profesi teratas, dari kecocokan profil (minat, bidang, kesiapan, kondisi), kecocokan skill-mu, dan profesi para profesional yang profilnya paling mirip denganmu.`
-            : `${n} profesi teratas, dihitung dari kecocokan profil (minat, bidang, kesiapan, kondisi) dan kecocokan skill-mu, masing-masing setengah.`}
+            : h.rekomendasi[0]?.knn_lowongan
+              ? `${n} profesi teratas, dihitung dari kecocokan profil (minat, bidang, kesiapan, kondisi) dan kecocokan skill-mu dengan kebutuhan profesi serta lowongan IT nyata, masing-masing setengah.`
+              : `${n} profesi teratas, dihitung dari kecocokan profil (minat, bidang, kesiapan, kondisi) dan kecocokan skill-mu, masing-masing setengah.`}
             semua={{ ke: `/explore/${id}/bandingkan`, label: 'Bandingkan' }}>
             {h.peringkat_lengkap.slice(0, n).map((p) => <KartuProfesi key={p.profesi_id} id={id} p={p} alasan={alasan.get(p.profesi_id)} />)}
           </BarisKartu>

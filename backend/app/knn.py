@@ -29,16 +29,29 @@ Tanpa kasus w = 0 dan rekomendasi persis sama dengan hybrid KBF + CBF, jadi
 komponen ini aman dipasang sebelum responden terkumpul (masalah cold start
 collaborative filtering). Makin banyak profesional yang mengisi, makin besar
 pengaruhnya, sampai mendekati gamma.
+
+Sumber kasus kedua: LOWONGAN. Ribuan lowongan publik berlabel profesi
+(scripts/olah_lowongan_publik.py) dipakai sebagai tetangga di sisi skill, jadi
+kNN aktif sejak pengguna pertama tanpa menunggu responden. Lowongan tidak
+memuat minat, sehingga kemiripannya hanya cos_idf skill. `IndeksKasus`
+menghitungnya lewat indeks terbalik (skill -> kasus) supaya satu permintaan
+tetap cepat di antara ribuan kasus; hasilnya sama persis dengan `tetangga`.
 """
 
 from __future__ import annotations
 
+import heapq
+import json
 import math
 from collections import defaultdict
 from dataclasses import dataclass
+from functools import lru_cache
 
 from .cbf import TINGKAT_MAKS
+from .kb import AKAR
 from .kbf import ProfilPengguna
+
+BERKAS_KASUS_LOWONGAN = AKAR / "data" / "kb" / "kasus_lowongan.json"
 
 K_BAWAAN = 10
 GAMMA_BAWAAN = 0.3
@@ -122,7 +135,11 @@ def skor_knn(profil: ProfilPengguna, kasus: list[Kasus], k: int = K_BAWAAN,
              bobot_idf: dict[str, float] | None = None) -> dict[str, dict]:
     """Per profesi yang didukung tetangga: skor 0 - 1 dan banyak tetangganya.
     Profesi yang tidak muncul di antara tetangga tidak ada di hasil (skor 0)."""
-    dekat = tetangga(profil, kasus, k, bobot_idf)
+    return _suara(tetangga(profil, kasus, k, bobot_idf))
+
+
+def _suara(dekat: list[tuple[float, "Kasus"]]) -> dict[str, dict]:
+    """Vote tetangga berbobot kemiripan, dinormalkan ke profesi teratas."""
     total = sum(s for s, _ in dekat)
     if not total:
         return {}
@@ -147,3 +164,63 @@ def kasus_dari_masukan(profesi_id: str, masukan: dict, riasec: dict[str, float])
     """Responden profesional sebagai kasus berlabel."""
     bidang = {k: (v - 1) / 4 for k, v in masukan["bidang"].items()} if masukan.get("bidang") else None
     return Kasus(profesi_id=profesi_id, skill=dict(masukan.get("skill", {})), riasec=riasec, bidang=bidang)
+
+
+class IndeksKasus:
+    """Kasus tanpa minat (lowongan) yang siap dicari tetangganya.
+
+    Vektor skill x IDF tiap kasus dinormalkan sekali, lalu disimpan per skill
+    (indeks terbalik). Cosine pengguna dengan sebuah kasus = jumlah perkalian
+    pada skill yang sama, jadi hanya kasus yang berbagi skill yang dihitung.
+    """
+
+    def __init__(self, kasus: list[Kasus]):
+        self.kasus = list(kasus)
+        self.idf = idf(self.kasus)
+        self._isi: dict[str, list[tuple[int, float]]] = defaultdict(list)
+        self._memo: dict[tuple, dict[str, dict]] = {}
+        for i, c in enumerate(self.kasus):
+            v = _vektor(c.skill, self.idf)
+            n = math.sqrt(sum(x * x for x in v.values()))
+            for s, x in v.items():
+                self._isi[s].append((i, x / n))
+
+    def __len__(self) -> int:
+        return len(self.kasus)
+
+    def tetangga(self, skill: dict[str, int], k: int) -> list[tuple[float, Kasus]]:
+        u = _vektor(skill, self.idf)
+        nu = math.sqrt(sum(x * x for x in u.values()))
+        if not nu:
+            return []
+        acc: dict[int, float] = defaultdict(float)
+        for s, x in u.items():
+            q = x / nu
+            for i, y in self._isi[s]:
+                acc[i] += q * y
+        # Indeks memutus seri, sama seperti `tetangga`.
+        dekat = heapq.nsmallest(k, acc.items(), key=lambda t: (-t[1], t[0]))
+        return [(v, self.kasus[i]) for i, v in dekat if v > 0]
+
+    def skor(self, skill: dict[str, int], k: int) -> dict[str, dict]:
+        # Evaluasi dan simulasi roadmap memanggil profil yang sama berkali-kali
+        # dengan konfigurasi berbeda; hasil kNN hanya bergantung pada skill dan k.
+        kunci = (frozenset(skill.items()), k)
+        if kunci not in self._memo:
+            if len(self._memo) >= 4096:
+                self._memo.clear()
+            self._memo[kunci] = _suara(self.tetangga(skill, k))
+        return self._memo[kunci]
+
+
+def kasus_dari_berkas(data: dict) -> list[Kasus]:
+    # Lowongan hanya menyebut skill, tanpa tingkat; dianggap tingkat menengah.
+    return [Kasus(x["profesi_id"], {s: 2 for s in x["skill"]}) for x in data["kasus"]]
+
+
+@lru_cache(maxsize=1)
+def muat_indeks_lowongan() -> IndeksKasus | None:
+    """Indeks kasus lowongan; None kalau berkasnya belum dibangun."""
+    if not BERKAS_KASUS_LOWONGAN.exists():
+        return None
+    return IndeksKasus(kasus_dari_berkas(json.loads(BERKAS_KASUS_LOWONGAN.read_text(encoding="utf-8"))))

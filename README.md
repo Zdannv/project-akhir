@@ -2,10 +2,13 @@
 
 Proyek akhir. Merekomendasikan profesi TI dengan menggabungkan
 **Knowledge-Based Filtering** (syarat mutlak, minat RIASEC, minat bidang TI,
-kesiapan pengalaman, finansial, stabilitas) dan **Content-Based Filtering** (cosine similarity
-skill):
+kesiapan pengalaman, finansial, stabilitas), **Content-Based Filtering** (cosine similarity
+skill), dan **collaborative filtering berbasis tetangga (kNN)** yang belajar dari
+6.500-an lowongan IT nyata di 35 profesi (dan dari responden profesional bila sudah ada):
 
-    Skor_Final = α · Skor_KBF + (1 − α) · Skor_CBF        α = 0,5
+    Skor_Skill  = (1 − β) · Skor_CBF + β · Skor_kNN_lowongan     β = 0,5
+    Skor_Hybrid = α · Skor_KBF + (1 − α) · Skor_Skill            α = 0,5
+    Skor_Final  = (1 − w) · Skor_Hybrid + w · Skor_kNN_responden  w = 0 tanpa responden
 
 ## Fitur
 
@@ -60,7 +63,8 @@ Vercel (antarmuka + API Python) dan Supabase (Postgres). Langkahnya ada di
 
 ```bash
 cd backend
-.venv/bin/python -m pytest                   # 58 uji: mesin, kNN, statistik, dan API
+.venv/bin/python -m pytest                   # 63 uji: mesin, kNN, statistik, dan API
+.venv/bin/python scripts/olah_lowongan_publik.py  # kasus kNN dari dataset lowongan publik
 .venv/bin/python scripts/evaluasi.py         # menulis docs/hasil-evaluasi.md
 .venv/bin/python scripts/kalibrasi.py        # mencari bobot dari data responden profesional
 .venv/bin/python scripts/kalibrasi_riasec.py # profil RIASEC O*NET vs data profesional lokal
@@ -93,9 +97,9 @@ lingkungan `PA_KUNCI_PENELITI` sebelum menjalankan; dasbor lalu meminta kunci it
 
 ```
 data/sumber/     berkas sumber: workbook lowongan, O*NET, pelengkap kurasi
-data/kb/         basis pengetahuan hasil bangun_kb.py
+data/kb/         basis pengetahuan hasil bangun_kb.py, kasus kNN hasil olah_lowongan_publik.py
 data/pa.db       jawaban responden (tidak masuk repo)
-backend/app/     kuesioner.py · kbf.py · cbf.py · hibrida.py · roadmap.py ·
+backend/app/     kuesioner.py · kbf.py · cbf.py · knn.py · hibrida.py · roadmap.py ·
                  evaluasi.py · main.py (API)
 backend/scripts/ bangun_kb.py · evaluasi.py · kalibrasi*.py · validasi_pakar.py · validitas_isi.py
 docs/validasi/   lembar penilaian untuk pakar dan ahli

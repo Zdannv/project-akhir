@@ -73,14 +73,14 @@ export default function Cetak() {
                   <td className="py-2.5 pr-2"><span className="font-semibold">{r.nama}</span><br /><span className="text-[12px] text-slate-500">{r.sektor}</span></td>
                   <td className="py-2.5 pr-2"><span className="font-semibold">{persen(r.skor)}</span><br /><span className="text-[12px] text-slate-500">{pita(r.skor).label}</span></td>
                   <td className="py-2.5 pr-2">{persen(r.kbf.skor)}</td>
-                  <td className="py-2.5 pr-2">{persen(r.cbf.skor)}</td>
+                  <td className="py-2.5 pr-2">{persen(r.skor_skill ?? r.cbf.skor)}</td>
                   <td className="py-2.5">{gaji(r.gaji_min, r.gaji_maks)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p className="mt-2 text-[12px] leading-relaxed text-slate-500">
-            Kecocokan = gabungan kecocokan profil (minat, bidang, kesiapan, kondisi) dan kecocokan skill, masing-masing berbobot sama
+            Kecocokan = gabungan kecocokan profil (minat, bidang, kesiapan, kondisi) dan kecocokan skill{h.rekomendasi[0]?.knn_lowongan ? ' (kebutuhan skill profesi dan kemiripan dengan lowongan IT nyata)' : ''}, masing-masing berbobot sama
             {h.rekomendasi[0]?.knn ? ', ditambah kemiripan dengan profesional TI yang profilnya paling mirip' : ''}.
           </p>
         </section>

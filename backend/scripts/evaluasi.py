@@ -45,7 +45,8 @@ from app.evaluasi import (KONFIG_ABLASI, KONFIG_BASELINE, MIN_RELIABILITAS, NAMA
                           uji_berpasangan)
 from app.hibrida import peringkat  # noqa: E402
 from app.lowongan import baca_lowongan  # noqa: E402
-from app.knn import Kasus, idf, kemiripan, _vektor  # noqa: E402
+from app.knn import (BERKAS_KASUS_LOWONGAN, IndeksKasus, Kasus, idf, kasus_dari_berkas, kemiripan,  # noqa: E402
+                     _vektor)
 from app.kbf import saring  # noqa: E402
 from app.hibrida import Konfigurasi  # noqa: E402
 from app.kb import AKAR, BIG5, RIASEC, BasisPengetahuan, muat_kb  # noqa: E402
@@ -53,6 +54,7 @@ from app.kbf import ProfilPengguna  # noqa: E402
 
 KELUARAN = AKAR / "docs" / "hasil-evaluasi.md"
 KELUARAN_JSON = AKAR / "docs" / "hasil-evaluasi.json"
+BERKAS_UJI_JOBSTREET = AKAR / "data" / "validasi_lowongan" / "jobstreet_my2025.json"
 # Data mentah scraping disimpan di luar repositori, di laptop penulis.
 BERKAS_LOWONGAN = Path.home() / "Downloads" / "jobs.xlsx"
 
@@ -163,7 +165,7 @@ def simulasi(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> d
     ruang = {}
     for nama_set, daftar in (("spesialis (2 skill lain)", kasus), ("generalis (15 skill lain)", generalis)):
         for r in ("profesi", "global"):
-            ruang[f"CBF saja, ruang {r} — {nama_set}"] = jalankan_di(daftar, Konfigurasi(alpha=0.0, ruang_cbf=r))
+            ruang[f"CBF saja, ruang {r} — {nama_set}"] = jalankan_di(daftar, Konfigurasi(alpha=0.0, beta_lowongan=0.0, ruang_cbf=r))
             ruang[f"Hibrida, ruang {r} — {nama_set}"] = jalankan_di(daftar, Konfigurasi(ruang_cbf=r))
 
     ablasi_konfig = KONFIG_ABLASI | KONFIG_BASELINE | {NAMA_JACCARD: "jaccard"}
@@ -190,7 +192,7 @@ def simulasi(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> d
 KONFIG_KURVA = {
     NAMA_BAWAAN: Konfigurasi(),
     "KBF saja": Konfigurasi(alpha=1.0),
-    "CBF saja": Konfigurasi(alpha=0.0),
+    "CBF saja": Konfigurasi(alpha=0.0, beta_lowongan=0.0),
     NAMA_JACCARD: "jaccard",
 }
 
@@ -223,7 +225,7 @@ def uji_pemula(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) ->
     kasus = [(p["id"], persona(p, kb, acak, sigma, semua_skill, n_skill=acak.choice((2, 3, 4))))
              for p in kb.profesi for _ in range(n_persona)]
     konfig = {NAMA_BAWAAN: Konfigurasi(), NAMA_TANPA_BIDANG: Konfigurasi(skema_bobot="tanpa_bidang"),
-              "KBF saja": Konfigurasi(alpha=1.0), "CBF saja": Konfigurasi(alpha=0.0),
+              "KBF saja": Konfigurasi(alpha=1.0), "CBF saja": Konfigurasi(alpha=0.0, beta_lowongan=0.0),
               NAMA_JACCARD: "jaccard"}
     return {"n": len(kasus), "hasil": ringkas(posisi_semua(kasus, kb, konfig), acuan=NAMA_BAWAAN, k_uji=3)}
 
@@ -347,12 +349,12 @@ def uji_lowongan(kb: BasisPengetahuan, berkas: Path) -> dict | None:
         pid: [r for r in rel if r["sumber"] == "lowongan"] for pid, rel in kb.mentah["profesi_skill"].items()}})
 
     posisi = posisi_semua(kasus, kb, {
-        "CBF gabungan (bawaan)": Konfigurasi(alpha=0.0),
-        "CBF cosine murni": Konfigurasi(alpha=0.0, ukuran_cbf="kosinus"),
+        "CBF gabungan (bawaan)": Konfigurasi(alpha=0.0, beta_lowongan=0.0),
+        "CBF cosine murni": Konfigurasi(alpha=0.0, beta_lowongan=0.0, ukuran_cbf="kosinus"),
         NAMA_JACCARD: "jaccard",
     })
     posisi["CBF gabungan, tanpa relasi kurasi"] = [
-        posisi_profesi(pr, pid, tanpa_kurasi, Konfigurasi(alpha=0.0)) for pid, pr in kasus]
+        posisi_profesi(pr, pid, tanpa_kurasi, Konfigurasi(alpha=0.0, beta_lowongan=0.0)) for pid, pr in kasus]
     # Baseline popularitas: selalu merekomendasikan profesi dengan lowongan
     # terbanyak di data (leave-one-out, jadi lowongan yang diuji tidak ikut dihitung).
     frek = Counter(pid for pid, _ in kasus)
@@ -373,7 +375,7 @@ def uji_lowongan(kb: BasisPengetahuan, berkas: Path) -> dict | None:
     # Matriks kebingungan peringkat pertama, untuk melihat profesi yang saling tertukar.
     tertukar = Counter()
     for pid, pr in kasus:
-        atas = peringkat(pr, kb, Konfigurasi(alpha=0.0))[0][0]["profesi_id"]
+        atas = peringkat(pr, kb, Konfigurasi(alpha=0.0, beta_lowongan=0.0))[0][0]["profesi_id"]
         if atas != pid:
             tertukar[(pid, atas)] += 1
     return {"n": len(kasus), "n_skill_median": statistics.median(len(d["skill"]) for d in data),
@@ -444,7 +446,7 @@ def uji_knn_lowongan(kb: BasisPengetahuan, berkas: Path, lipatan: int = 5, seed:
     label = [x["profesi_id"] for x in data]
     kasus = [Kasus(pid, pr.skill) for pid, pr in zip(label, profil)]
     # Skor CBF tidak bergantung pada lipatan: dihitung sekali per lowongan.
-    cbf = [{b["profesi_id"]: b["cbf"]["skor"] for b in peringkat(pr, kb, Konfigurasi(alpha=0.0))[0]} for pr in profil]
+    cbf = [{b["profesi_id"]: b["cbf"]["skor"] for b in peringkat(pr, kb, Konfigurasi(alpha=0.0, beta_lowongan=0.0))[0]} for pr in profil]
     lip = _lipatan(label, lipatan, seed)
 
     # "CBF, 8 profesi" adalah pembanding yang adil untuk kNN: tetangga kNN hanya
@@ -481,6 +483,137 @@ def uji_knn_lowongan(kb: BasisPengetahuan, berkas: Path, lipatan: int = 5, seed:
 
     return {"n": len(data), "n_profesi": len(set(label)), "lipatan": lipatan, "pilihan": pilihan,
             "hasil": ringkas(posisi, acuan="CBF, dibatasi profesi di data", k_uji=3)}
+
+
+GRID_BETA = GRID_W
+
+
+def _profil_skill(skill: list[str]) -> ProfilPengguna:
+    return ProfilPengguna(riasec={t: 0.5 for t in RIASEC}, rank_pendidikan=6, domisili="Jakarta",
+                          bersedia_relokasi=True, ekspektasi_gaji=0, punya_tanggungan=False,
+                          skill={s: 2 for s in skill})
+
+
+def _skor_cbf(kb: BasisPengetahuan, skill: list[str]) -> dict[str, float]:
+    return {b["profesi_id"]: b["cbf"]["skor"]
+            for b in peringkat(_profil_skill(skill), kb, Konfigurasi(alpha=0.0, beta_lowongan=0.0), lowongan=None)[0]}
+
+
+def _dekat(indeks: IndeksKasus, skill: list[str]) -> list[tuple[float, str]]:
+    return [(v, c.profesi_id) for v, c in indeks.tetangga({s: 2 for s in skill}, max(GRID_K))]
+
+
+def uji_lowongan_publik(kb: BasisPengetahuan, lipatan: int = 5, seed: int = 42,
+                        berkas_linkedin: Path | None = None) -> dict | None:
+    """kNN lowongan di sisi skill, pada 35 profesi.
+
+    (1) Validasi silang k-lipat berstrata pada kasus lowongan publik
+        (data/kb/kasus_lowongan.json): tiap lipatan memilih beta dan k dari
+        data latihnya sendiri (validasi dalam 80/20, MRR tertinggi), lalu
+        lowongan uji dicarikan tetangga di antara lowongan LATIH saja.
+    (2) Uji eksternal dengan konfigurasi bawaan aplikasi (beta, k tetap) dan
+        SELURUH kasus lowongan sebagai tetangga: Jobstreet Malaysia 2025 dan
+        lowongan LinkedIn Indonesia 2026 (bagian C), yang tidak pernah menjadi
+        kasus kNN.
+    Semua peringkat dihitung di antara 35 profesi. Karena kasusnya mencakup ke-35
+    profesi, pembandingnya CBF penuh, tanpa pembatasan seperti di C.2."""
+    if not BERKAS_KASUS_LOWONGAN.exists():
+        return None
+    data = json.loads(BERKAS_KASUS_LOWONGAN.read_text(encoding="utf-8"))
+    kasus = kasus_dari_berkas(data)
+    skill = [x["skill"] for x in data["kasus"]]
+    label = [k.profesi_id for k in kasus]
+    cbf = [_skor_cbf(kb, s) for s in skill]
+    lip = _lipatan(label, lipatan, seed)
+    bawaan = Konfigurasi()
+    nama = {"cbf": "CBF saja", "knn": "kNN lowongan saja",
+            "pelajari": "CBF + kNN lowongan (β, k dipelajari per lipatan)",
+            "bawaan": f"CBF + kNN lowongan (bawaan: β = {d(bawaan.beta_lowongan, 1)}, k = {bawaan.k_lowongan})"}
+    posisi = {n: [0] * len(kasus) for n in nama.values()}
+    pilihan = []
+    for f in range(lipatan):
+        latih = [i for i in range(len(kasus)) if lip[i] != f]
+        uji = [i for i in range(len(kasus)) if lip[i] == f]
+        dalam = _lipatan([label[i] for i in latih], 5, seed + f)
+        l2 = [latih[j] for j in range(len(latih)) if dalam[j] != 0]
+        val = [latih[j] for j in range(len(latih)) if dalam[j] == 0]
+        indeks2 = IndeksKasus([kasus[i] for i in l2])
+        dekat_val = {i: _dekat(indeks2, skill[i]) for i in val}
+        beta, k = max(((b, k) for b in GRID_BETA for k in GRID_K),
+                      key=lambda bk: (_mrr([_posisi_campur(label[i], cbf[i], _skor_dari_tetangga(dekat_val[i], bk[1]), bk[0])
+                                            for i in val]), -bk[0]))
+        pilihan.append({"lipatan": f + 1, "beta": beta, "k": k})
+        indeks = IndeksKasus([kasus[i] for i in latih])
+        for i in uji:
+            dekat = _dekat(indeks, skill[i])
+            pakai = _skor_dari_tetangga(dekat, k)
+            tetap = _skor_dari_tetangga(dekat, bawaan.k_lowongan)
+            posisi[nama["cbf"]][i] = _posisi_campur(label[i], cbf[i], pakai, 0.0)
+            posisi[nama["knn"]][i] = _posisi_campur(label[i], cbf[i], tetap, 1.0)
+            posisi[nama["pelajari"]][i] = _posisi_campur(label[i], cbf[i], pakai, beta)
+            posisi[nama["bawaan"]][i] = _posisi_campur(label[i], cbf[i], tetap, bawaan.beta_lowongan)
+
+    per_profesi = {}
+    for p in kb.profesi:
+        idx = [i for i, t in enumerate(label) if t == p["id"]]
+        per_profesi[p["id"]] = {"nama": p["nama"], "n": len(idx),
+                                **{k_: metrik([posisi[nama[k_]][i] for i in idx]) for k_ in ("cbf", "bawaan")}}
+
+    indeks_penuh = IndeksKasus(kasus)
+
+    def eksternal(daftar: list[tuple[str, list[str]]]) -> dict:
+        pos = {nama["cbf"]: [], nama["knn"]: [], nama["bawaan"]: []}
+        for pid, sk in daftar:
+            c = _skor_cbf(kb, sk)
+            kn = _skor_dari_tetangga(_dekat(indeks_penuh, sk), bawaan.k_lowongan)
+            pos[nama["cbf"]].append(_posisi_campur(pid, c, kn, 0.0))
+            pos[nama["knn"]].append(_posisi_campur(pid, c, kn, 1.0))
+            pos[nama["bawaan"]].append(_posisi_campur(pid, c, kn, bawaan.beta_lowongan))
+        return {"n": len(daftar), "hasil": ringkas(pos, acuan=nama["cbf"], k_uji=1)}
+
+    luar = {}
+    if BERKAS_UJI_JOBSTREET.exists():
+        js = json.loads(BERKAS_UJI_JOBSTREET.read_text(encoding="utf-8"))["kasus"]
+        luar["Jobstreet Malaysia 2025"] = eksternal([(x["profesi_id"], x["skill"]) for x in js])
+    if berkas_linkedin and berkas_linkedin.exists():
+        luar["LinkedIn Indonesia 2026 (8 profesi data/AI)"] = eksternal(
+            [(x["profesi_id"], x["skill"]) for x in baca_lowongan(berkas_linkedin, kb)])
+
+    return {"n": len(kasus), "n_profesi": len(set(label)), "lipatan": lipatan, "pilihan": pilihan,
+            "meta": data["meta"], "hasil": ringkas(posisi, acuan=nama["cbf"], k_uji=1),
+            "per_profesi": per_profesi, "eksternal": luar}
+
+
+def ribuan(n: int) -> str:
+    return f"{n:,}".replace(",", ".")
+
+
+def bagian_lowongan_publik(lp: dict | None) -> list[str]:
+    L = ["### C.3 kNN lowongan pada 35 profesi", ""]
+    if not lp:
+        return L + ["Berkas data/kb/kasus_lowongan.json belum ada (jalankan scripts/olah_lowongan_publik.py); "
+                    "bagian ini dilewati.", ""]
+    m = lp["meta"]
+    rata_b = statistics.mean(x["beta"] for x in lp["pilihan"])
+    L += [f"Kasus: {lp['n']} lowongan publik berlabel ({lp['n_profesi']} profesi, paling banyak "
+          f"{m['per_profesi_maks']} per profesi), diambil dari {ribuan(sum(m['terpetakan'].values()))} lowongan Djinni "
+          "(2020–2023) dan LinkedIn (2023) yang judulnya terpetakan ke profesi dan menyebut ≥ 3 skill "
+          "(scripts/olah_lowongan_publik.py). Skill lowongan menjadi profil, profesi dari judul menjadi jawaban benar, "
+          "peringkat di antara 35 profesi. Uji McNemar pada Hit@1 dan Wilcoxon pada reciprocal rank terhadap CBF saja.", "",
+          f"Validasi silang {lp['lipatan']}-lipat berstrata. β (porsi kNN di sisi skill) dan k dipelajari dari data latih "
+          "tiap lipatan; lowongan uji tidak pernah menjadi tetangga dan tidak ikut menghitung IDF.", "",
+          *tabel_ci(lp["hasil"], 1), "",
+          "| Lipatan | β terpilih | k terpilih |", "|---:|---:|---:|",
+          *[f"| {x['lipatan']} | {d(x['beta'], 1)} | {x['k']} |" for x in lp["pilihan"]], "",
+          f"Rata-rata β terpilih {d(rata_b, 2)}; aplikasi memakai nilai bawaan yang tertulis di baris tabel.", "",
+          "#### Uji eksternal (konfigurasi bawaan, seluruh kasus lowongan sebagai tetangga)", ""]
+    for nama_uji, v in lp["eksternal"].items():
+        L += [f"{nama_uji}, {v['n']} lowongan:", "", *tabel_ci(v["hasil"], 1), ""]
+    L += ["#### Hit@1 per profesi (validasi silang)", "",
+          "| Profesi | n | CBF saja | CBF + kNN lowongan (bawaan) |", "|---|---:|---:|---:|",
+          *[f"| {v['nama']} | {v['n']} | {pct(v['cbf']['hit@1'])} | {pct(v['bawaan']['hit@1'])} |"
+            for v in lp["per_profesi"].values()], ""]
+    return L
 
 
 def uji_knn_responden(kb: BasisPengetahuan) -> dict | None:
@@ -784,11 +917,13 @@ def main() -> None:
     if low:
         low["knn"] = uji_knn_lowongan(kb, Path(a.lowongan).expanduser(), seed=a.seed)
     knn_resp = uji_knn_responden(kb)
-    teks = laporan(sim, data_responden(kb), a, kb, low) + "\n\n" + "\n".join(bagian_knn_responden(knn_resp))
+    publik = uji_lowongan_publik(kb, seed=a.seed, berkas_linkedin=Path(a.lowongan).expanduser())
+    teks = (laporan(sim, data_responden(kb), a, kb, low) + "\n\n" + "\n".join(bagian_lowongan_publik(publik))
+            + "\n\n" + "\n".join(bagian_knn_responden(knn_resp)))
     KELUARAN.write_text(teks + "\n", encoding="utf-8")
     # Angka yang sama dalam bentuk mesin, dibaca penyusun buku supaya naskah
     # tidak pernah berbeda dengan laporan ini.
-    KELUARAN_JSON.write_text(json.dumps({"simulasi": sim, "lowongan": low, "knn_responden": knn_resp,
+    KELUARAN_JSON.write_text(json.dumps({"simulasi": sim, "lowongan": low, "lowongan_publik": publik, "knn_responden": knn_resp,
                                          "argumen": {**vars(a), "lowongan": Path(a.lowongan).name}},
                                         ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print(teks)

@@ -152,7 +152,7 @@ def test_dasbor_peneliti(klien, monkeypatch):
     d = klien.get("/api/peneliti/ringkasan").json()
     assert d["n"] == 1 and d["n_pakar"] == 1 and d["sus"][0] == 75.0
     assert d["skill_lain"] == [["svelte", 1]] and d["responden"][0]["profesi_aktual"] == "Data Scientist"
-    assert "Hibrida bawaan (korelasi, α = 0,5)" in d["pakar"] and len(d["pakar"]) == 11
+    assert "Hibrida bawaan (korelasi, α = 0,5)" in d["pakar"] and len(d["pakar"]) == 13
     assert {"Baseline: RIASEC saja (indeks Iachan)", "Baseline: acak (nilai harapan)"} <= set(d["pakar"])
     assert d["penjelasan"]["n"] == 1 and d["penjelasan"]["rata"] == 4.0
     assert d["pakar_uji"]["n"] == 1 and "Hibrida tanpa RIASEC (α = 0,5)" in d["pakar_uji"]["uji"]

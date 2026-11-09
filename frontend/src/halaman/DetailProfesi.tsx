@@ -179,9 +179,9 @@ function TabAnalisa({ d }: { d: Detail }) {
         <section className="rounded-2xl border border-slate-200 p-4">
           <h3 className="text-[15px] font-semibold text-slate-900">Rincian Skor</h3>
           <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
-            Kecocokan profil {persen(n.kbf.skor)} dan kecocokan skill {persen(n.cbf.skor)}{n.knn ? `, ditambah kemiripan dengan profesional ${persen(n.knn.skor)},` : ''} digabung menjadi {persen(n.skor)}.
+            Kecocokan profil {persen(n.kbf.skor)} dan kecocokan skill {persen(n.skor_skill ?? n.cbf.skor)}{n.knn ? `, ditambah kemiripan dengan profesional ${persen(n.knn.skor)},` : ''} digabung menjadi {persen(n.skor)}.
           </p>
-          <p className="mt-1 text-[12px] text-slate-400">Istilah penelitian: kecocokan profil = KBF (knowledge-based filtering), kecocokan skill = CBF (content-based filtering){n.knn ? ', kemiripan dengan profesional = kNN (collaborative filtering)' : ''}.</p>
+          <p className="mt-1 text-[12px] text-slate-400">Istilah penelitian: kecocokan profil = KBF (knowledge-based filtering), kecocokan dengan kebutuhan skill = CBF (content-based filtering){n.knn_lowongan || n.knn ? ', kemiripan dengan lowongan nyata dan profesional = kNN (collaborative filtering)' : ''}.</p>
           <dl className="mt-4 flex flex-col gap-3.5">
             {komponenAda(n).map((k) => (
               <div key={k} className={n.kbf.bobot[k] === 0 ? 'opacity-45' : ''}>
@@ -194,7 +194,7 @@ function TabAnalisa({ d }: { d: Detail }) {
             ))}
             <div>
               <div className="mb-1.5 flex justify-between gap-3 text-[14px]">
-                <dt className="text-slate-700">Kecocokan skill</dt>
+                <dt className="text-slate-700">{n.knn_lowongan ? 'Cocok dengan kebutuhan skill' : 'Kecocokan skill'}{n.knn_lowongan && <span className="text-[12px] text-slate-400"> · bobot {persen(1 - n.knn_lowongan.bobot)} dari skill</span>}</dt>
                 <dd className="font-semibold tabular-nums text-slate-900">{persen(n.cbf.skor)}</dd>
               </div>
               <Batang nilai={n.cbf.skor} warna="bg-indigo-500" alas="bg-indigo-100" />
@@ -206,6 +206,21 @@ function TabAnalisa({ d }: { d: Detail }) {
                 </p>
               )}
             </div>
+            {n.knn_lowongan && (
+              <div>
+                <div className="mb-1.5 flex justify-between gap-3 text-[14px]">
+                  <dt className="text-slate-700">Mirip lowongan nyata <span className="text-[12px] text-slate-400">· bobot {persen(n.knn_lowongan.bobot)} dari skill</span></dt>
+                  <dd className="font-semibold tabular-nums text-slate-900">{persen(n.knn_lowongan.skor)}</dd>
+                </div>
+                <Batang nilai={n.knn_lowongan.skor} warna="bg-sky-500" alas="bg-sky-100" />
+                <p className="mt-1.5 text-[12px] leading-relaxed text-slate-500">
+                  {n.knn_lowongan.n_tetangga > 0
+                    ? `${n.knn_lowongan.n_tetangga} dari ${n.knn_lowongan.k} lowongan yang skill-nya paling mirip denganmu adalah lowongan profesi ini`
+                    : `Tidak ada di antara ${n.knn_lowongan.k} lowongan yang skill-nya paling mirip denganmu yang merupakan lowongan profesi ini`}
+                  {' '}(dari {n.knn_lowongan.n_kasus.toLocaleString('id-ID')} lowongan IT nyata).
+                </p>
+              </div>
+            )}
             {n.knn && (
               <div>
                 <div className="mb-1.5 flex justify-between gap-3 text-[14px]">
@@ -227,7 +242,7 @@ function TabAnalisa({ d }: { d: Detail }) {
       ) : d.ringkas && (
         <section className="rounded-2xl bg-violet-50 px-4 py-3.5">
           <p className="text-[14px] leading-relaxed text-slate-700">
-            Profesi ini di luar rekomendasi teratasmu: kecocokan profil {persen(d.ringkas.skor_kbf)}, kecocokan skill {persen(d.ringkas.skor_cbf)}.
+            Profesi ini di luar rekomendasi teratasmu: kecocokan profil {persen(d.ringkas.skor_kbf)}, kecocokan skill {persen(d.ringkas.skor_skill ?? d.ringkas.skor_cbf)}.
           </p>
         </section>
       )}
@@ -250,16 +265,19 @@ function TabAnalisa({ d }: { d: Detail }) {
  * Menjelaskan dari mana poin yang hilang. Skor akhir adalah jumlah berbobot,
  * jadi poin yang hilang tiap komponen bisa dihitung persis:
  *   KBF  : alpha x bobot komponen x (1 - nilai komponen)
- *   CBF  : (1 - alpha) x (1 - kemiripan skill)
+ *   CBF  : (1 - alpha) x (1 - beta) x (1 - kemiripan skill)
+ *   kNN lowongan : (1 - alpha) x beta x (1 - kemiripan lowongan)
  */
 function PenahanSkor({ n, alpha }: { n: NonNullable<Detail['penilaian']>; alpha: number }) {
   // Dengan kNN, bagian hybrid KBF + CBF hanya menyumbang (1 - w) dari skor.
   const w = n.knn?.bobot ?? 0
+  const beta = n.knn_lowongan?.bobot ?? 0
   const hilang = [
     ...komponenAda(n).map((k) => ({
       nama: NAMA_KOMPONEN[k].replace(/ \(.*\)/, ''), poin: (1 - w) * alpha * (n.kbf.bobot[k] ?? 0) * (1 - (n.kbf.komponen[k] ?? 0)) * 100, skill: false,
     })),
-    { nama: 'Kecocokan skill', poin: (1 - w) * (1 - alpha) * (1 - n.cbf.skor) * 100, skill: true },
+    { nama: 'Kecocokan skill', poin: (1 - w) * (1 - alpha) * (1 - beta) * (1 - n.cbf.skor) * 100, skill: true },
+    ...(n.knn_lowongan ? [{ nama: 'Kemiripan dengan lowongan nyata', poin: (1 - w) * (1 - alpha) * beta * (1 - n.knn_lowongan.skor) * 100, skill: false }] : []),
     ...(n.knn ? [{ nama: 'Kemiripan dengan profesional', poin: w * (1 - n.knn.skor) * 100, skill: false }] : []),
   ].filter((h) => h.poin >= 1).sort((a, b) => b.poin - a.poin)
   if (hilang.length === 0) return null

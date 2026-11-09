@@ -348,10 +348,11 @@ Bobot menyusut menurut banyak kasus (n), jadi tanpa responden profesional
 hasilnya sama persis dengan hybrid dua komponen (cold start collaborative
 filtering) dan pengaruh kNN tumbuh seiring data terkumpul.
 
-**Kenapa lowongan tidak dipakai sebagai tetangga di aplikasi.** 863 lowongan
+**Kenapa lowongan LinkedIn Indonesia tidak dipakai sebagai tetangga.** 863 lowongan
 LinkedIn hanya mencakup 8 profesi data/AI, dan ringkasan Jobstreet terlalu
-pendek untuk diekstrak skill-nya (median 0 skill). Tetangga dari lowongan akan
-membuat rekomendasi condong ke 8 profesi itu bagi semua pengguna. Lowongan
+pendek untuk diekstrak skill-nya (median 0 skill). Tetangga dari lowongan itu akan
+membuat rekomendasi condong ke 8 profesi itu bagi semua pengguna. (Diselesaikan
+dengan dataset lowongan publik 35 profesi; lihat bagian berikut.) Lowongan
 dipakai untuk MEMBUKTIKAN metodenya: validasi silang 5-lipat (hasil-evaluasi.md
 bagian C.2) dengan w dan k dipelajari dari data latih tiap lipatan. Pembanding
 yang adil adalah CBF yang dibatasi ke 8 profesi yang sama, karena kNN otomatis
@@ -366,3 +367,59 @@ dikalibrasi ulang dengan `uji_knn_responden` setelah ada ≥ 10 profesional.
 Profesional yang mengubah jawabannya tidak dijadikan tetangga bagi dirinya
 sendiri (seluruh rantai isiannya dikecualikan), karena itu membocorkan jawaban
 benarnya.
+
+### kNN lowongan di sisi skill (35 profesi)
+
+Masalah yang tersisa dari komponen kNN di atas: tanpa responden profesional
+bobotnya 0, jadi di aplikasi sistem tetap hanya mencocokkan isian dengan basis
+pengetahuan. Solusinya data, bukan metode baru: 87.700-an lowongan IT berlabel
+dari tiga dataset publik di Hugging Face (Djinni 2020–2023 dan LinkedIn 2023,
+lisensi MIT; Jobstreet Malaysia 2025), diolah oleh
+`backend/scripts/olah_lowongan_publik.py`. Judul lowongan dipetakan ke 35 profesi
+(`app.lowongan.profesi_dari_judul_lengkap`), skill diekstrak dengan pola nama dan
+alias skill basis pengetahuan, lowongan dengan < 3 skill dan duplikat dibuang.
+
+    Skor_Skill  = (1 − β) · CBF + β · kNN_lowongan,  β = 0,5,  k = 20
+    Skor_Hybrid = α · KBF + (1 − α) · Skor_Skill
+    Skor_Final  = (1 − w) · Skor_Hybrid + w · kNN_responden   (tetap seperti di atas)
+
+**Kenapa di sisi skill, bukan sebagai komponen sejajar KBF.** Lowongan hanya
+memuat skill, tidak memuat minat. Menaruhnya di dalam bagian skill membuat
+porsi minat dan kondisi pengguna (α) tidak berubah, dan yang dipelajari dari data
+hanya pembagian antara "cocok dengan daftar kebutuhan skill" (CBF, pengetahuan
+penulis) dan "mirip lowongan nyata" (kNN, data pasar kerja).
+
+**Kenapa paling banyak 200 lowongan per profesi.** Data mentahnya timpang
+(Backend 21.000, AI Engineer 49). Tanpa batas, tetangga terdekat hampir selalu
+lowongan Backend, Frontend, atau QA, dan suara kNN condong ke profesi itu bagi
+semua orang. 200 per profesi memberi 6.500-an kasus, cukup untuk 35 profesi dan
+cukup kecil untuk dimuat fungsi Vercel. Pencarian tetangga memakai indeks
+terbalik (`IndeksKasus`), sehingga satu permintaan hanya menghitung kasus yang
+berbagi skill dengan pengguna.
+
+**Kenapa β = 0,5 dan k = 20.** Dipelajari, bukan ditentukan: validasi silang
+5-lipat (hasil-evaluasi.md bagian C.3) memilih β dan k dari data latih tiap
+lipatan; k = 20 paling sering terpilih dan β berkisar 0,3–0,9 (rata-rata sekitar
+0,56). Nilai 0,5 dipakai supaya CBF dan kNN setara, dan diuji ulang apa adanya di
+dua data luar: Jobstreet Malaysia 2025 dan LinkedIn Indonesia 2026, yang tidak
+pernah menjadi kasus kNN.
+
+**Keterbatasan yang dilaporkan.** Sebagian besar kasus berasal dari Djinni
+(pasar kerja IT Eropa Timur), bukan Indonesia; uji Jobstreet Malaysia dan
+LinkedIn Indonesia dipakai untuk melihat apakah polanya tetap berlaku di Asia
+Tenggara. Label profesi berasal dari judul lowongan, jadi kesalahan pemetaan judul
+ikut menjadi kesalahan label.
+
+**Simulasi turun, data nyata naik, dan yang dipegang data nyata.** Di simulasi
+(bagian A.1) Hit@1 hibrida turun dari 95,2% (tanpa kNN lowongan) menjadi 72,3%.
+Persona simulasi dibangkitkan dari daftar skill basis pengetahuan itu sendiri,
+jadi CBF hampir pasti benar di sana (CBF saja 91,0%) dan apa pun yang menariknya
+menjauh dari daftar itu terlihat sebagai kesalahan. Pada lowongan nyata
+justru sebaliknya: CBF saja hanya 42,7% (validasi silang), 31,7% (Jobstreet
+Malaysia), dan 34,1% (LinkedIn Indonesia), dan kNN lowongan menaikkan ketiganya
+11–13 poin (p < 0,001). Simulasi mengukur konsistensi mesin dengan basis
+pengetahuannya; ketepatan pada orang dan lowongan sungguhan diukur bagian C dan B.
+
+Konfigurasi proposal (`KONFIG_PROPOSAL`) memakai β = 0, dan "Hibrida tanpa kNN
+lowongan" dilaporkan di ablasi sebagai rancangan sebelumnya.
+

@@ -76,6 +76,10 @@ export type Rekomendasi = {
   cbf: { skor: number; cakupan: number; kosinus?: number }
   /** Collaborative filtering berbasis tetangga; hanya ada kalau sudah ada profesional berlabel. */
   knn?: { skor: number; porsi: number; n_tetangga: number; bobot: number; n_kasus: number; k: number }
+  /** kNN pada lowongan nyata di sisi skill; tidak ada pada hasil yang dihitung sebelum komponen ini dipakai. */
+  knn_lowongan?: { skor: number; porsi: number; n_tetangga: number; bobot: number; n_kasus: number; k: number }
+  /** (1 - bobot) x CBF + bobot x kNN lowongan; sama dengan cbf.skor kalau tanpa kNN lowongan. */
+  skor_skill?: number
   kode_holland: string
   gaji_min: number
   gaji_maks: number
@@ -92,6 +96,8 @@ export type Ringkas = {
   skor: number
   skor_kbf: number
   skor_cbf: number
+  skor_skill?: number
+  skor_knn_lowongan?: number
   skor_knn?: number
   gaji_min: number
   gaji_maks: number

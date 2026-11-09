@@ -91,3 +91,72 @@ def baca_lowongan(berkas: Path, kb: BasisPengetahuan, minimal_skill: int = 3) ->
         hasil.append({"profesi_id": pid, "judul": str(r["job_title"]).strip(), "tautan": tautan,
                       "diunggah": str(r.get("posted_date") or "")[:10], "skill": sorted(skill)})
     return hasil
+
+
+# ── Pemetaan judul untuk 35 profesi (dataset lowongan publik) ──────────────
+# PETA_JUDUL di atas hanya untuk lowongan LinkedIn Indonesia (8 profesi data/AI)
+# dan dibiarkan apa adanya supaya hasil bagian C tetap bisa diulang. Peta di
+# bawah ini dipakai scripts/olah_lowongan_publik.py. Urutannya penting: pola
+# yang lebih khusus diperiksa lebih dulu ("DevOps" sebelum "security",
+# "Data Engineer" sebelum "AI Engineer").
+PETA_JUDUL_LENGKAP = tuple((pid, re.compile(pola, re.I)) for pid, pola in (
+    ("C013", r"computer vision"),
+    ("C014", r"\bnlp\b|natural language"),
+    ("C019", r"penetration|pentest|ethical hack|red team|offensive security"),
+    ("C017", r"\bsre\b|site reliability"),
+    ("C028", r"scrum master|agile coach"),
+    ("C033", r"blockchain|block-chain|web3|smart contract|solidity"),
+    ("C034", r"\biot\b|internet of things|embedded"),
+    ("C030", r"game (developer|programmer|engineer)|unity (developer|engineer)|unreal|gameplay"),
+    ("C032", r"\berp\b|\bsap\b|odoo|dynamics 365|netsuite|oracle (ebs|fusion)"),
+    ("C035", r"technical writ|documentation (engineer|writer|specialist)"),
+    ("C029", r"digital marketing|performance marketing|\bseo\b|\bsem\b|marketing analyst|growth (analyst|marketer)"),
+    ("C008", r"business intelligence|\bbi (developer|engineer|analyst)|power ?bi|tableau developer"),
+    ("C011", r"machine learning|\bml\b|\bmlops\b"),
+    ("C010", r"data scien"),
+    ("C009", r"data engineer|big data|\betl\b|data pipeline|analytics engineer"),
+    ("C012", r"\bai (engineer|developer|specialist|architect)|\b(llm|genai|generative ai|prompt) (engineer|developer)"
+             r"|artificial intelligence (engineer|developer)|\bai/ml (engineer|developer)"),
+    ("C027", r"database admin|\bdba\b|database engineer"),
+    ("C007", r"data analy"),
+    ("C015", r"devops|platform engineer|devsecops|build (and|&) release"),
+    ("C018", r"security (analyst|engineer|officer|specialist|consultant|architect)|cyber ?security"
+             r"|\bsoc (analyst|engineer|specialist)|information security|infosec"),
+    ("C016", r"cloud (engineer|architect|administrator)|aws engineer|azure engineer|gcp engineer"),
+    ("C026", r"network (engineer|administrator|specialist)|\bnoc\b|ccna"),
+    ("C025", r"system ?s? admin|sysadmin|systems engineer|linux admin|windows admin"),
+    ("C024", r"it support|help ?desk|service desk|desktop support|technical support|it technician|support engineer"),
+    ("C022", r"\bqa\b|quality assurance|tester|\btest (engineer|automation)|\bsdet\b|automation test"),
+    ("C020", r"ui ?/ ?ux|\bux\b|\bui\b designer|product designer|ui designer|interaction designer"),
+    ("C021", r"product (manager|owner)"),
+    ("C023", r"(it |technical |software |delivery )?project manager|program manager|project lead"),
+    ("C031", r"business analyst|system analyst|systems analyst|functional analyst"),
+    ("C006", r"flutter|react native|cross[- ]platform|xamarin"),
+    ("C005", r"\bios\b|swift"),
+    ("C004", r"android|kotlin"),
+    ("C003", r"full[- ]?stack"),
+    ("C001", r"front[- ]?end|react(\.js|js)? (developer|engineer)|angular|vue|ui developer|web developer"),
+    ("C002", r"back[- ]?end|\b(java|python|golang|go|php|node(\.js)?|\.net|c#|ruby|laravel|django|scala|rust) "
+             r"(developer|engineer)|software engineer|api developer"),
+))
+# Judul yang jelas bukan peran TI walau memuat kata di atas.
+_BUKAN_TI = re.compile(r"\b(sales|recruit|hr\b|account manager|teacher|intern(ship)?|lecturer)", re.I)
+# Keterangan dalam kurung dan klausa "for/with/at ..." biasanya menjelaskan produk
+# atau proyek, bukan peran: "Data Engineer (Industrial AI)", "DevOps for Seeking Alpha".
+_KETERANGAN = re.compile(r"\(.*?\)|\[.*?\]|\s(for|with|at|in|to)\s.*$", re.I)
+_PENANDA_TI = re.compile(r"\b(it|software|technical|technology|digital|data|systems?|erp|sap|saas|web|app"
+                         r"|platform|product|agile|scrum|crm|ict)\b", re.I)
+# Peran yang juga ada di industri lain (proyek konstruksi, analis bisnis
+# perbankan, desainer produk fisik): di sumber lintas industri hanya dipakai
+# kalau judulnya memuat penanda TI.
+_PERAN_LINTAS_INDUSTRI = {"C020", "C021", "C023", "C031"}
+
+
+def profesi_dari_judul_lengkap(judul: str, lintas_industri: bool = False) -> str | None:
+    if not judul or _BUKAN_TI.search(judul):
+        return None
+    inti = _KETERANGAN.sub("", judul).strip() or judul
+    pid = next((pid for pid, pola in PETA_JUDUL_LENGKAP if pola.search(inti)), None)
+    if pid in _PERAN_LINTAS_INDUSTRI and lintas_industri and not _PENANDA_TI.search(judul):
+        return None
+    return pid
