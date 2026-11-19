@@ -25,6 +25,9 @@ Keluaran:
   data/validasi_lowongan/jobstreet_my2025.json
       uji eksternal: semua lowongan Jobstreet Malaysia yang terpetakan. Tidak
       pernah menjadi kasus kNN, jadi menguji data dari negara dan tahun lain.
+  <sumber>/terpetakan.json
+      seluruh lowongan Djinni + LinkedIn 2023 yang terpetakan, untuk melatih
+      model di ml/ (di luar repositori)
 
 Jalankan:  python scripts/olah_lowongan_publik.py [--sumber ~/Downloads/dataset_lowongan_publik]
 """
@@ -126,6 +129,11 @@ def main() -> None:
     KELUARAN_UJI.write_text(json.dumps({"meta": {"dibuat": meta["dibuat"], "sumber": RUJUKAN["jobstreet_my2025"]},
                                         "kasus": uji}, ensure_ascii=False, separators=(",", ":")),
                             encoding="utf-8")
+    # Seluruh lowongan terpetakan (tanpa batas per profesi) untuk melatih model di ml/.
+    # Ukurannya puluhan MB, jadi disimpan di samping data mentah, di luar repositori.
+    semua = data["djinni"] + data["linkedin2023"]
+    (folder / "terpetakan.json").write_text(json.dumps(semua, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"-> {folder / 'terpetakan.json'}: {len(semua)} lowongan untuk pelatihan")
     print(f"-> {KELUARAN_KASUS.relative_to(AKAR)}: {len(kasus)} kasus, {len(meta['kasus_per_profesi'])} profesi")
     print(f"-> {KELUARAN_UJI.relative_to(AKAR)}: {len(data['jobstreet_my2025'])} kasus uji")
 
