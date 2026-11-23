@@ -20,29 +20,32 @@ from .sus import BUTIR_PENJELASAN
 
 K = (1, 3, 5)
 
-NAMA_BAWAAN = "Hibrida bawaan (korelasi, α = 0,5)"
+NAMA_BAWAAN = "Hibrida bawaan (KBF fuzzy Tahani, α = 0,5)"
+NAMA_KBF_BOBOT = "Hibrida dengan KBF pembobotan (rancangan sebelumnya)"
 NAMA_DENGAN_KEPRIBADIAN = "Hibrida dengan kepribadian (rancangan sebelumnya)"
 NAMA_TANPA_LOWONGAN = "Hibrida tanpa kNN lowongan (β = 0, rancangan sebelumnya)"
 KONFIG_ABLASI = {
-    "KBF saja (korelasi, α = 1,0)": Konfigurasi(alpha=1.0),
+    "KBF saja (fuzzy Tahani, α = 1,0)": Konfigurasi(alpha=1.0),
+    "KBF saja (pembobotan, α = 1,0)": Konfigurasi(alpha=1.0, metode_kbf="bobot"),
+    NAMA_KBF_BOBOT: Konfigurasi(metode_kbf="bobot"),
     "CBF saja (α = 0,0, tanpa kNN lowongan)": Konfigurasi(alpha=0.0, beta_lowongan=0.0),
     "Sisi skill: CBF + kNN lowongan (α = 0,0)": Konfigurasi(alpha=0.0),
     NAMA_TANPA_LOWONGAN: Konfigurasi(beta_lowongan=0.0),
     NAMA_BAWAAN: Konfigurasi(),
     # Bobot proposal: tanpa minat bidang dan kesiapan, tetapi dengan kepribadian 0,20 / 0,25.
-    "Hibrida dengan bobot KBF proposal (α = 0,5)": Konfigurasi(skema_bobot="proposal"),
+    "Hibrida dengan bobot KBF proposal (α = 0,5)": Konfigurasi(metode_kbf="bobot", skema_bobot="proposal"),
     "Hibrida dengan cosine murni (α = 0,5)": Konfigurasi(ukuran_cbf="kosinus"),
     "Hibrida proposal (Iachan, α = 0,6)": KONFIG_PROPOSAL,
     "Hibrida tanpa RIASEC (α = 0,5)": Konfigurasi(skema_bobot="tanpa_riasec"),
     # Rancangan sebelum kepribadian dihapus; hanya bermakna pada simulasi.
-    NAMA_DENGAN_KEPRIBADIAN: Konfigurasi(skema_bobot="dengan_kepribadian"),
+    NAMA_DENGAN_KEPRIBADIAN: Konfigurasi(metode_kbf="bobot", skema_bobot="dengan_kepribadian"),
 }
 
 # Baseline: cara merekomendasikan yang lebih sederhana, sebagai pembanding.
 # "RIASEC saja" setara pendekatan penelitian terdahulu yang hanya memakai minat.
 KONFIG_BASELINE = {
-    "Baseline: RIASEC saja (indeks Iachan)": Konfigurasi(alpha=1.0, metode_riasec="iachan", skema_bobot="riasec"),
-    "Baseline: RIASEC saja (korelasi)": Konfigurasi(alpha=1.0, skema_bobot="riasec"),
+    "Baseline: RIASEC saja (indeks Iachan)": Konfigurasi(alpha=1.0, metode_riasec="iachan", metode_kbf="bobot", skema_bobot="riasec"),
+    "Baseline: RIASEC saja (korelasi)": Konfigurasi(alpha=1.0, metode_kbf="bobot", skema_bobot="riasec"),
 }
 NAMA_ACAK = "Baseline: acak (nilai harapan)"
 NAMA_LOKAL = "Hibrida, profil RIASEC dikalibrasi responden lokal (leave-one-out)"

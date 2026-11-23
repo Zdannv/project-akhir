@@ -33,9 +33,46 @@ const NAMA_KOMPONEN = {
   stabilitas: 'Stabilitas kerja',
 } as const
 
-/** Komponen KBF yang memang dihitung untuk isian ini, dalam urutan tampil. */
+/** Komponen KBF yang memang dihitung untuk isian ini, dalam urutan tampil (hasil lama, metode pembobotan). */
 function komponenAda(n: NonNullable<Detail['penilaian']>) {
-  return (Object.keys(NAMA_KOMPONEN) as (keyof typeof NAMA_KOMPONEN)[]).filter((k) => k in n.kbf.bobot)
+  const bobot = n.kbf.bobot ?? {}
+  return (Object.keys(NAMA_KOMPONEN) as (keyof typeof NAMA_KOMPONEN)[]).filter((k) => k in bobot)
+}
+
+/** Urutan dan cara membaca nilai crisp tiap predikat fuzzy. */
+const PREDIKAT: Record<string, { nama: string; nilai: (x: number) => string }> = {
+  minat: { nama: 'Kecocokan minat (RIASEC)', nilai: (x) => `korelasi ${(x * 2 - 1).toFixed(2).replace('.', ',')}` },
+  bidang: { nama: 'Minat bidang TI', nilai: (x) => `minatmu ${Math.round(x * 100)}%` },
+  gaji: { nama: 'Gaji', nilai: (x) => `gaji tengah ${x.toLocaleString('id-ID')} juta` },
+  pengalaman: { nama: 'Syarat pengalaman', nilai: (x) => `minimal ${x} tahun` },
+  stabilitas: { nama: 'Stabilitas kerja', nilai: (x) => `indeks ${x.toFixed(2).replace('.', ',')}` },
+}
+
+function RincianFuzzy({ f }: { f: NonNullable<NonNullable<Detail['penilaian']>['kbf']['fuzzy']> }) {
+  const kunci = Object.keys(PREDIKAT).filter((k) => k in f.derajat)
+  return (
+    <div>
+      <p className="text-[13px] leading-relaxed text-slate-500">
+        Jawabanmu diubah menjadi kueri fuzzy: <span className="font-medium text-slate-700">{f.kueri.join(' AND ')}</span>.
+        Tiap syarat dinilai 0 - 100% (derajat keanggotaan), dan kecocokan profil = derajat terkecil.
+      </p>
+      <dl className="mt-3 flex flex-col gap-3.5">
+        {kunci.map((k) => (
+          <div key={k}>
+            <div className="mb-1.5 flex justify-between gap-3 text-[14px]">
+              <dt className="text-slate-700">
+                {PREDIKAT[k].nama}{' '}
+                <span className="text-[12px] text-slate-400">· syarat {f.syarat[k]} · {PREDIKAT[k].nilai(f.nilai[k])}</span>
+                {k === f.penentu && f.derajat[k] < 1 && <span className="ml-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">penentu</span>}
+              </dt>
+              <dd className="font-semibold tabular-nums text-slate-900">{persen(f.derajat[k])}</dd>
+            </div>
+            <Batang nilai={f.derajat[k]} />
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
 }
 
 export default function DetailProfesi() {
@@ -181,12 +218,13 @@ function TabAnalisa({ d }: { d: Detail }) {
           <p className="mt-1 text-[13.5px] leading-relaxed text-slate-500">
             Kecocokan profil {persen(n.kbf.skor)} dan kecocokan skill {persen(n.skor_skill ?? n.cbf.skor)}{n.knn ? `, ditambah kemiripan dengan profesional ${persen(n.knn.skor)},` : ''} digabung menjadi {persen(n.skor)}.
           </p>
-          <p className="mt-1 text-[12px] text-slate-400">Istilah penelitian: kecocokan profil = KBF (knowledge-based filtering), kecocokan dengan kebutuhan skill = CBF (content-based filtering){n.knn_lowongan || n.knn ? ', kemiripan dengan lowongan nyata dan profesional = kNN (collaborative filtering)' : ''}.</p>
+          <p className="mt-1 text-[12px] text-slate-400">Istilah penelitian: kecocokan profil = KBF (knowledge-based filtering{n.kbf.fuzzy ? ' dengan fuzzy query Tahani' : ''}), kecocokan dengan kebutuhan skill = CBF (content-based filtering){n.knn_lowongan || n.knn ? ', kemiripan dengan lowongan nyata dan profesional = kNN (collaborative filtering)' : ''}.</p>
+          {n.kbf.fuzzy && <div className="mt-4"><RincianFuzzy f={n.kbf.fuzzy} /></div>}
           <dl className="mt-4 flex flex-col gap-3.5">
             {komponenAda(n).map((k) => (
-              <div key={k} className={n.kbf.bobot[k] === 0 ? 'opacity-45' : ''}>
+              <div key={k} className={n.kbf.bobot?.[k] === 0 ? 'opacity-45' : ''}>
                 <div className="mb-1.5 flex justify-between gap-3 text-[14px]">
-                  <dt className="text-slate-700">{NAMA_KOMPONEN[k]} <span className="text-[12px] text-slate-400">· bobot {persen(n.kbf.bobot[k] ?? 0)}</span></dt>
+                  <dt className="text-slate-700">{NAMA_KOMPONEN[k]} <span className="text-[12px] text-slate-400">· bobot {persen(n.kbf.bobot?.[k] ?? 0)}</span></dt>
                   <dd className="font-semibold tabular-nums text-slate-900">{persen(n.kbf.komponen[k] ?? 0)}</dd>
                 </div>
                 <Batang nilai={n.kbf.komponen[k] ?? 0} />
@@ -264,7 +302,8 @@ function TabAnalisa({ d }: { d: Detail }) {
 /**
  * Menjelaskan dari mana poin yang hilang. Skor akhir adalah jumlah berbobot,
  * jadi poin yang hilang tiap komponen bisa dihitung persis:
- *   KBF  : alpha x bobot komponen x (1 - nilai komponen)
+ *   KBF fuzzy : alpha x (1 - fire strength), seluruhnya dari predikat penentu
+ *   KBF lama  : alpha x bobot komponen x (1 - nilai komponen)
  *   CBF  : (1 - alpha) x (1 - beta) x (1 - kemiripan skill)
  *   kNN lowongan : (1 - alpha) x beta x (1 - kemiripan lowongan)
  */
@@ -272,10 +311,13 @@ function PenahanSkor({ n, alpha }: { n: NonNullable<Detail['penilaian']>; alpha:
   // Dengan kNN, bagian hybrid KBF + CBF hanya menyumbang (1 - w) dari skor.
   const w = n.knn?.bobot ?? 0
   const beta = n.knn_lowongan?.bobot ?? 0
+  const f = n.kbf.fuzzy
   const hilang = [
-    ...komponenAda(n).map((k) => ({
-      nama: NAMA_KOMPONEN[k].replace(/ \(.*\)/, ''), poin: (1 - w) * alpha * (n.kbf.bobot[k] ?? 0) * (1 - (n.kbf.komponen[k] ?? 0)) * 100, skill: false,
-    })),
+    ...(f
+      ? [{ nama: `Kecocokan profil (${PREDIKAT[f.penentu ?? '']?.nama ?? 'kueri fuzzy'})`, poin: (1 - w) * alpha * (1 - f.skor) * 100, skill: false }]
+      : komponenAda(n).map((k) => ({
+          nama: NAMA_KOMPONEN[k].replace(/ \(.*\)/, ''), poin: (1 - w) * alpha * (n.kbf.bobot?.[k] ?? 0) * (1 - (n.kbf.komponen[k] ?? 0)) * 100, skill: false,
+        }))),
     { nama: 'Kecocokan skill', poin: (1 - w) * (1 - alpha) * (1 - beta) * (1 - n.cbf.skor) * 100, skill: true },
     ...(n.knn_lowongan ? [{ nama: 'Kemiripan dengan lowongan nyata', poin: (1 - w) * (1 - alpha) * beta * (1 - n.knn_lowongan.skor) * 100, skill: false }] : []),
     ...(n.knn ? [{ nama: 'Kemiripan dengan profesional', poin: w * (1 - n.knn.skor) * 100, skill: false }] : []),
@@ -293,7 +335,7 @@ function PenahanSkor({ n, alpha }: { n: NonNullable<Detail['penilaian']>; alpha:
         ))}
       </ul>
       <p className="mt-3 text-[12px] leading-relaxed text-slate-500">
-        Skor akhir = {Math.round((1 - w) * alpha * 100)}% kecocokan profil (minat, bidang, pengalaman, finansial) + {Math.round((1 - w) * (1 - alpha) * 100)}% kecocokan skill{w > 0 ? ` + ${Math.round(w * 100)}% kemiripan dengan profesional` : ''}.
+        Skor akhir = {Math.round((1 - w) * alpha * 100)}% kecocokan profil ({f ? 'derajat terkecil kueri fuzzy' : 'minat, bidang, pengalaman, finansial'}) + {Math.round((1 - w) * (1 - alpha) * 100)}% kecocokan skill{w > 0 ? ` + ${Math.round(w * 100)}% kemiripan dengan profesional` : ''}.
         {skill && skill.poin >= 10 && ' Kecocokan skill tinggi kalau skill-mu searah dengan kebutuhan profesi ini DAN sudah menutup sebagian besar kebutuhannya. Skill di luar kebutuhan profesi menurunkan keserahannya; skill yang belum dimiliki, atau baru bertingkat Dasar dan Menengah, menurunkan kelengkapannya.'}
       </p>
     </div>

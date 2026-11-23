@@ -1,6 +1,11 @@
 """Tahap 2a — Knowledge-Based Filtering.
 
-Dua lapis, mengikuti buku proposal:
+Metode bawaan adalah fuzzy query model Tahani (fuzzy.py): jawaban pengguna
+diterjemahkan menjadi kueri linguistik dan skor KBF = fire strength kueri itu.
+Penyaring mutlak pendidikan di bawah tetap dipakai sebelum kueri.
+
+Metode "bobot" di bawah adalah rancangan sebelumnya (jumlah berbobot komponen),
+dipertahankan sebagai pembanding di evaluasi. Dua lapis, mengikuti buku proposal:
 
   1. Penyaring mutlak (hard filter). Profesi yang syaratnya tidak mungkin
      dipenuhi dikeluarkan sebelum diberi skor, lengkap dengan alasannya:
@@ -42,8 +47,11 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+from . import fuzzy
 from .kb import BIG5, RIASEC, BasisPengetahuan
 from .kuesioner import kode_holland
+
+METODE_KBF = ("fuzzy", "tegas", "bobot")   # "tegas" hanya pembanding evaluasi
 
 # (punya tanggungan, tanpa tanggungan) per skema.
 SKEMA_BOBOT = {
@@ -219,7 +227,16 @@ def kesiapan_pengalaman(pengalaman: float | None, minimum: int) -> float | None:
 
 # ── Skor KBF ────────────────────────────────────────────────────────────────
 def skor_kbf(profil: ProfilPengguna, profesi: dict, metode_riasec: str = "korelasi",
-             skema: str = "lengkap") -> dict:
+             skema: str = "lengkap", metode: str = "fuzzy") -> dict:
+    """Skor KBF 0 - 1.
+
+    metode "fuzzy": fire strength kueri Tahani (fuzzy.py); kunci "fuzzy" berisi
+    kueri, derajat tiap predikat, dan predikat penentu (derajat terkecil).
+    metode "bobot": jumlah berbobot komponen menurut `skema` (rancangan sebelumnya).
+    Kedua metode tetap mengisi "komponen" (nilai crisp 0 - 1) untuk alasan.
+    """
+    if metode not in METODE_KBF:
+        raise ValueError(f"metode KBF tidak dikenal: {metode}")
     if metode_riasec == "iachan":
         riasec = kongruensi_iachan(kode_holland(profil.riasec), profesi["kode_holland"])
     elif metode_riasec == "korelasi":
@@ -243,11 +260,21 @@ def skor_kbf(profil: ProfilPengguna, profesi: dict, metode_riasec: str = "korela
     total = sum(aktif.values())
     bobot = {k: round(b / total, 4) for k, b in aktif.items()}
     skor = sum(bobot[k] * nilai[k] for k in bobot)
-    return {
+    hasil = {
+        "metode": metode,
         "skor": round(skor, 4),
         "komponen": {k: round(nilai[k], 4) for k in bobot},
         "bobot": bobot,
     }
+    if metode in ("fuzzy", "tegas"):
+        # Skema "tanpa_<komponen>" pada metode fuzzy = kueri tanpa predikat setaranya.
+        tanpa = (fuzzy.SETARA[skema[6:]],) if skema.startswith("tanpa_") else ()
+        fs = fuzzy.fire_strength(fuzzy.susun_kueri(profil, tanpa),
+                                 fuzzy.atribut(profil, profesi, riasec, nilai["bidang"]), metode == "tegas")
+        hasil["skor"] = fs["skor"]
+        hasil["fuzzy"] = fs
+        del hasil["bobot"]   # tidak ada bobot: AND = minimum
+    return hasil
 
 
 def saring(profil: ProfilPengguna, kb: BasisPengetahuan,

@@ -1,5 +1,6 @@
 """Tahap 2c — penggabungan (weighted hybrid) dan penyusunan Top-N.
 
+    Skor_KBF    = fire strength fuzzy query Tahani (AND = minimum)  lihat fuzzy.py
     Skor_Skill  = (1 - beta) * Skor_CBF + beta * Skor_kNN_lowongan  beta = 0,5
     Skor_Hybrid = alpha * Skor_KBF + (1 - alpha) * Skor_Skill        alpha = 0,5
     Skor_Final  = (1 - w) * Skor_Hybrid + w * Skor_kNN_responden
@@ -29,7 +30,7 @@ from dataclasses import asdict, dataclass
 
 from .cbf import kesenjangan_skill, skor_cbf
 from .kb import BasisPengetahuan
-from .kbf import ProfilPengguna, catatan_lokasi, saring, skor_kbf
+from .kbf import METODE_KBF, ProfilPengguna, catatan_lokasi, saring, skor_kbf
 from .knn import (GAMMA_BAWAAN, K_BAWAAN, KAPPA_BAWAAN, IndeksKasus, Kasus, bobot_campur, muat_indeks_lowongan,
                   skor_knn)
 
@@ -46,7 +47,8 @@ class Konfigurasi:
     alpha: float = 0.5              # porsi KBF; 1 = KBF saja, 0 = CBF saja
     metode_riasec: str = "korelasi"  # "korelasi" | "iachan"
     ruang_cbf: str = "global"       # "global" | "profesi"; lihat cbf.py
-    skema_bobot: str = "lengkap"    # "lengkap" | "proposal"; lihat kbf.py
+    metode_kbf: str = "fuzzy"       # "fuzzy" (Tahani) | "bobot" (rancangan sebelumnya); lihat kbf.py
+    skema_bobot: str = "lengkap"    # hanya untuk metode_kbf "bobot": "lengkap" | "proposal"; lihat kbf.py
     ukuran_cbf: str = "gabungan"    # "gabungan" | "kosinus"; lihat cbf.py
     saring_relokasi: bool = False   # penyaring mutlak relokasi; lihat kbf.alasan_tersaring
     gamma_knn: float = GAMMA_BAWAAN # porsi maksimum kNN; lihat knn.py
@@ -63,12 +65,14 @@ class Konfigurasi:
             raise ValueError("gamma_knn harus di antara 0 dan 1")
         if not 0.0 <= self.beta_lowongan <= 1.0:
             raise ValueError("beta_lowongan harus di antara 0 dan 1")
+        if self.metode_kbf not in METODE_KBF:
+            raise ValueError(f"metode_kbf harus salah satu dari {METODE_KBF}")
         if self.top_n < 1:
             raise ValueError("top_n minimal 1")
 
 
 # Persis seperti di buku proposal; dipakai sebagai pembanding.
-KONFIG_PROPOSAL = Konfigurasi(alpha=0.6, metode_riasec="iachan", skema_bobot="proposal",
+KONFIG_PROPOSAL = Konfigurasi(alpha=0.6, metode_riasec="iachan", metode_kbf="bobot", skema_bobot="proposal",
                               ukuran_cbf="kosinus", saring_relokasi=True, beta_lowongan=0.0)
 
 _BAWAAN = object()
@@ -96,7 +100,7 @@ def peringkat(profil: ProfilPengguna, kb: BasisPengetahuan,
     n_tetangga_low = sum(v["n_tetangga"] for v in knn_low.values())
     baris = []
     for p in lolos:
-        kbf = skor_kbf(profil, p, konfig.metode_riasec, konfig.skema_bobot)
+        kbf = skor_kbf(profil, p, konfig.metode_riasec, konfig.skema_bobot, konfig.metode_kbf)
         cbf = skor_cbf(profil.skill, kb.skill_profesi(p["id"]), konfig.ruang_cbf, konfig.ukuran_cbf)
         b = {
             "profesi_id": p["id"],
@@ -182,6 +186,12 @@ def susun_alasan(profil: ProfilPengguna, profesi: dict, baris: dict,
 
     def tambah(nada: str, teks: str) -> None:
         alasan.append({"nada": nada, "teks": teks})
+
+    f = baris["kbf"].get("fuzzy")
+    if f and f["penentu"] and f["derajat"][f["penentu"]] < 0.5:
+        i = list(f["derajat"]).index(f["penentu"])
+        tambah("perhatian", f"Syarat yang paling menahan kecocokan profilmu: {f['kueri'][i]}, "
+                            f"baru terpenuhi {round(f['derajat'][f['penentu']] * 100)}%.")
 
     sama = [h for h in kode if h in profesi["kode_holland"]]
     # Ambang 0,7: korelasi +0,4 ke atas, atau indeks Iachan dengan huruf pertama sama.

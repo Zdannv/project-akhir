@@ -411,7 +411,7 @@ Tenggara. Label profesi berasal dari judul lowongan, jadi kesalahan pemetaan jud
 ikut menjadi kesalahan label.
 
 **Simulasi turun, data nyata naik, dan yang dipegang data nyata.** Di simulasi
-(bagian A.1) Hit@1 hibrida turun dari 95,2% (tanpa kNN lowongan) menjadi 72,3%.
+(bagian A.1, saat KBF masih pembobotan) Hit@1 hibrida turun dari 95,2% (tanpa kNN lowongan) menjadi 72,3%.
 Persona simulasi dibangkitkan dari daftar skill basis pengetahuan itu sendiri,
 jadi CBF hampir pasti benar di sana (CBF saja 91,0%) dan apa pun yang menariknya
 menjauh dari daftar itu terlihat sebagai kesalahan. Pada lowongan nyata
@@ -422,4 +422,70 @@ pengetahuannya; ketepatan pada orang dan lowongan sungguhan diukur bagian C dan 
 
 Konfigurasi proposal (`KONFIG_PROPOSAL`) memakai β = 0, dan "Hibrida tanpa kNN
 lowongan" dilaporkan di ablasi sebagai rancangan sebelumnya.
+
+### KBF dengan fuzzy query Tahani (November 2026)
+
+Atas saran dosen pembimbing, KBF tidak lagi menjumlahkan komponen berbobot dan
+tidak memakai model *deep learning*. KBF kini menjawab **kueri fuzzy model Tahani**
+(`backend/app/fuzzy.py`) atas basis data profesi.
+
+**Masalah yang diselesaikan.** Kueri basis data biasa bersifat tegas: "gaji ≥ 13
+juta" membuang profesi bergaji 12,9 juta sama kerasnya dengan profesi bergaji 5
+juta, dan "syarat pengalaman ≤ 0 tahun" membuang profesi yang hanya meminta 1
+tahun. Sistem seperti itu memang hanya mencocokkan isian dengan basis
+pengetahuan. Kueri fuzzy memberi derajat kecocokan: hampir memenuhi berarti
+derajatnya tinggi, bukan nol.
+
+**Langkah.**
+
+1. Fuzzifikasi. Lima variabel linguistik, tiap variabel tiga himpunan (RENDAH /
+   SEDANG / TINGGI; untuk pengalaman PEMULA / MENENGAH / SENIOR) dengan fungsi
+   bahu kiri, segitiga, dan bahu kanan. Batasnya diambil dari sebaran data 35
+   profesi (gaji: kuartil 9 / 10,5 / 17,5 juta → 8 / 12 / 18), dan tabel
+   lengkapnya ada di hasil-evaluasi.md A.10.
+2. Penyusunan kueri dari jawaban pengguna (`susun_kueri`):
+   - kecocokan minat TINGGI dan minat bidang TINGGI (selalu);
+   - gaji pada tingkat ekspektasi pengguna atau di atasnya (OR = maksimum);
+   - syarat pengalaman pada tingkat pengalaman pengguna atau di bawahnya;
+   - stabilitas SEDANG OR TINGGI, hanya bagi yang menanggung keluarga.
+3. Derajat keanggotaan tiap predikat untuk tiap profesi.
+4. Fire strength = AND = minimum seluruh derajat. Inilah Skor_KBF. Predikat
+   dengan derajat terkecil disebut *penentu* dan ditampilkan ke pengguna sebagai
+   alasan ("syarat yang paling menahan kecocokan profilmu").
+
+Penyaring mutlak pendidikan tetap tegas, karena syarat ijazah adalah aturan dan
+bukan preferensi. CBF, kNN lowongan, dan rumus hibrida tidak berubah.
+
+**Hasil (simulasi, hasil-evaluasi.md A.10).** Pada keempat kelompok persona,
+hibrida dengan fuzzy Tahani sama atau lebih baik daripada kueri tegas yang sama
+dan daripada pembobotan lama:
+
+| Kelompok | Fuzzy Tahani | Kueri tegas | Pembobotan lama |
+|---|---:|---:|---:|
+| Umum | 79,3% | 75,9% | 72,1% |
+| Pemula (2–4 keahlian) | 61,4% | 62,8% (p = 0,18) | 41,4% |
+| Mahasiswa (0 tahun) | 80,3% | 70,1% | 77,0% |
+| Bertanggungan | 76,2% | 72,4% | 68,9% |
+
+Angka di atas adalah Hit@1. Semua selisih lain p < 0,01 (McNemar).
+
+**Yang perlu dijelaskan jujur.**
+
+- *KBF saja* dengan fuzzy (54,6%) lebih rendah daripada KBF saja dengan pembobotan
+  (74,5%). Operator minimum hanya melihat satu predikat terlemah, sehingga banyak
+  profesi mendapat fire strength yang sama. Keunggulan fuzzy baru terlihat setelah
+  digabung dengan skill di hibrida, yaitu konfigurasi yang dipakai aplikasi.
+- Batas himpunan kecocokan minat (0,6 / 0,8 / 1,0) dipilih dari uji kepekaan pada
+  simulasi.
+- Uji lowongan nyata (bagian C) hanya mengukur sisi skill (α = 0), karena lowongan
+  tidak memuat minat. Bagian itu tidak berubah oleh metode KBF.
+
+**Rujukan.** Tahani, V. (1977). A conceptual framework for fuzzy query processing:
+A step toward very intelligent database systems. *Information Processing &
+Management*, 13(5), 289–303. Kusumadewi, S., & Purnomo, H. (2010). *Aplikasi Logika
+Fuzzy untuk Pendukung Keputusan* (ed. 2). Graha Ilmu.
+
+**Yang dihapus.** Uji coba LLM sebagai *re-ranker* (Groq) dan pilot *fine-tuning*
+transformer (`ml/`) tidak dipakai dan sudah dihapus dari repositori. Riwayatnya ada
+di commit 8c9bc3b dan f08eb76.
 

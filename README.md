@@ -1,11 +1,13 @@
 # Sistem Rekomendasi Profesi Bidang Teknologi Informasi — Hybrid Filtering
 
 Proyek akhir. Merekomendasikan profesi TI dengan menggabungkan
-**Knowledge-Based Filtering** (syarat mutlak, minat RIASEC, minat bidang TI,
-kesiapan pengalaman, finansial, stabilitas), **Content-Based Filtering** (cosine similarity
-skill), dan **collaborative filtering berbasis tetangga (kNN)** yang belajar dari
+**Knowledge-Based Filtering dengan fuzzy query Tahani** (syarat mutlak pendidikan,
+lalu kueri fuzzy atas minat RIASEC, minat bidang TI, syarat pengalaman, gaji, dan
+stabilitas), **Content-Based Filtering** (cosine similarity skill), dan
+**collaborative filtering berbasis tetangga (kNN)** yang belajar dari
 6.500-an lowongan IT nyata di 35 profesi (dan dari responden profesional bila sudah ada):
 
+    Skor_KBF    = fire strength kueri fuzzy (AND = minimum derajat keanggotaan)
     Skor_Skill  = (1 − β) · Skor_CBF + β · Skor_kNN_lowongan     β = 0,5
     Skor_Hybrid = α · Skor_KBF + (1 − α) · Skor_Skill            α = 0,5
     Skor_Final  = (1 − w) · Skor_Hybrid + w · Skor_kNN_responden  w = 0 tanpa responden
@@ -63,7 +65,7 @@ Vercel (antarmuka + API Python) dan Supabase (Postgres). Langkahnya ada di
 
 ```bash
 cd backend
-.venv/bin/python -m pytest                   # 63 uji: mesin, kNN, statistik, dan API
+.venv/bin/python -m pytest                   # 70 uji: mesin, fuzzy, kNN, statistik, dan API
 .venv/bin/python scripts/olah_lowongan_publik.py  # kasus kNN dari dataset lowongan publik
 .venv/bin/python scripts/evaluasi.py         # menulis docs/hasil-evaluasi.md
 .venv/bin/python scripts/kalibrasi.py        # mencari bobot dari data responden profesional

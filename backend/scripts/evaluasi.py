@@ -37,8 +37,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app import fuzzy  # noqa: E402
 from app import statistik as st  # noqa: E402
-from app.evaluasi import (KONFIG_ABLASI, KONFIG_BASELINE, MIN_RELIABILITAS, NAMA_ACAK, NAMA_BAWAAN,  # noqa: E402
+from app.evaluasi import (KONFIG_ABLASI, KONFIG_BASELINE, MIN_RELIABILITAS, NAMA_ACAK, NAMA_BAWAAN, NAMA_KBF_BOBOT,  # noqa: E402
                           NAMA_DENGAN_KEPRIBADIAN,
                           NAMA_LOKAL,
                           data_responden, metrik, metrik_acak, metrik_ci, posisi_jaccard, posisi_profesi,
@@ -185,6 +186,7 @@ def simulasi(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> d
         "mahasiswa": uji_mahasiswa(kb, n_persona, seed, sigma),
         "tanggungan": uji_tanggungan(kb, n_persona, seed, sigma),
         "kepribadian": uji_kepribadian(kb, n_persona, seed, sigma),
+        "fuzzy": uji_fuzzy(kb, n_persona, seed, sigma),
         "contoh": contoh_perhitungan(kb),
     }
 
@@ -262,7 +264,7 @@ def uji_kepribadian(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: floa
     walaupun kepribadiannya tidak sesuai profil ideal. Keduanya persona pemula
     (2–4 keahlian), sehingga sisi KBF menanggung beban pembeda terbesar."""
     semua_skill = [s["id"] for s in kb.skill]
-    konfig = {NAMA_BAWAAN: Konfigurasi(), NAMA_DENGAN_KEPRIBADIAN: Konfigurasi(skema_bobot="dengan_kepribadian")}
+    konfig = {NAMA_BAWAAN: Konfigurasi(), NAMA_DENGAN_KEPRIBADIAN: Konfigurasi(metode_kbf="bobot", skema_bobot="dengan_kepribadian")}
     hasil = {}
     for nama, acak_kepribadian in (("sesuai profil ideal", False), ("acak", True)):
         acak = random.Random(seed + 4)
@@ -294,6 +296,43 @@ def uji_tanggungan(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float
     return {"n": len(kasus), "hasil": hasil, "top5_berubah": berubah / len(kasus)}
 
 
+NAMA_KUERI_TEGAS = "Hibrida dengan kueri tegas (tanpa fuzzy)"
+
+
+def uji_fuzzy(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> dict:
+    """Fuzzy query Tahani dibandingkan dengan (a) kueri tegas yang sama tetapi
+    tiap syarat hanya 0/1, dan (b) pembobotan komponen (rancangan sebelumnya),
+    pada empat kelompok persona. Ditambah kepekaan batas himpunan kecocokan minat."""
+    semua_skill = [s["id"] for s in kb.skill]
+    acak = random.Random(seed + 5)
+    awal = [p for p in kb.profesi if p["pengalaman_min_tahun"] <= 1]
+    kelompok = {
+        "umum": [(p["id"], persona(p, kb, acak, sigma, semua_skill)) for p in kb.profesi for _ in range(n_persona)],
+        "pemula (2–4 keahlian)": [(p["id"], persona(p, kb, acak, sigma, semua_skill, n_skill=acak.choice((2, 3, 4))))
+                                  for p in kb.profesi for _ in range(n_persona)],
+        "mahasiswa (0 tahun)": [(p["id"], persona(p, kb, acak, sigma, semua_skill, pengalaman=0))
+                                for p in awal for _ in range(n_persona)],
+        "bertanggungan": [(p["id"], persona(p, kb, acak, sigma, semua_skill, tanggungan=True))
+                          for p in kb.profesi for _ in range(n_persona)],
+    }
+    konfig = {NAMA_BAWAAN: Konfigurasi(), NAMA_KUERI_TEGAS: Konfigurasi(metode_kbf="tegas"),
+              NAMA_KBF_BOBOT: Konfigurasi(metode_kbf="bobot")}
+    hasil = {nama: {"n": len(k), "hasil": ringkas(posisi_semua(k, kb, konfig), acuan=NAMA_BAWAAN)}
+             for nama, k in kelompok.items()}
+    asli = fuzzy.MINAT
+    kepekaan = {}
+    try:
+        for abc in ((0.4, 0.6, 0.8), (0.5, 0.7, 0.9), (0.6, 0.8, 1.0)):
+            fuzzy.MINAT = fuzzy.VARIABEL["minat"] = replace(asli, a=abc[0], b=abc[1], c=abc[2])
+            kepekaan[" / ".join(d(x, 1) for x in abc)] = metrik(
+                [posisi_profesi(pr, pid, kb, Konfigurasi()) for pid, pr in kelompok["umum"]])
+    finally:
+        fuzzy.MINAT = fuzzy.VARIABEL["minat"] = asli
+    return {"kelompok": hasil, "kepekaan_minat": kepekaan,
+            "himpunan": {k: {"nama": v.nama, "satuan": v.satuan, "titik": (v.a, v.b, v.c), "label": v.label}
+                         for k, v in fuzzy.VARIABEL.items()}}
+
+
 # ── Contoh perhitungan untuk naskah ─────────────────────────────────────────
 # Satu responden rekaan yang masukannya ditulis lengkap di naskah, supaya pembaca
 # bisa menghitung ulang skornya dengan tangan.
@@ -320,7 +359,7 @@ def contoh_perhitungan(kb: BasisPengetahuan) -> dict:
         p = kb.cari_profesi(b["profesi_id"])
         atas.append({"nama": b["nama"], "kbf": b["kbf"]["skor"], "cbf": b["cbf"]["skor"], "skor": b["skor"],
                      "label": next(n for n, batas in LABEL if b["skor"] >= batas),
-                     "komponen": b["kbf"]["komponen"], "bobot": b["kbf"]["bobot"],
+                     "komponen": b["kbf"]["komponen"], "fuzzy": b["kbf"].get("fuzzy"),
                      "kosinus": b["cbf"]["kosinus"], "cakupan": b["cbf"]["cakupan"],
                      "gaji_min": p["gaji_min"], "gaji_maks": p["gaji_maks"],
                      "pengalaman_min": p["pengalaman_min_tahun"],
@@ -733,6 +772,25 @@ def bagian_lanjut(sim: dict, low: dict | None) -> list[str]:
          "Persona pemula (2–4 keahlian). Uji McNemar pada Hit@3 terhadap hibrida bawaan (tanpa kepribadian).", ""]
     for nama, v in sim["kepribadian"].items():
         L += [f"Kepribadian persona {nama} ({v['n']} persona):", "", *tabel_ci(v["hasil"], 3), ""]
+    fz = sim["fuzzy"]
+    L += ["### A.10 Fuzzy query Tahani pada KBF", "",
+          "Skor KBF bawaan adalah fire strength kueri fuzzy model Tahani (app/fuzzy.py): jawaban pengguna "
+          "diterjemahkan menjadi kueri linguistik, misalnya *kecocokan minat TINGGI AND minat bidang TINGGI AND "
+          "gaji (SEDANG OR TINGGI) AND pengalaman PEMULA*, tiap predikat diberi derajat keanggotaan 0–1, lalu "
+          "AND = minimum. Himpunan fuzzy (RENDAH / SEDANG / TINGGI; bahu kiri, segitiga, bahu kanan):", "",
+          "| Variabel | Satuan | a | b | c |", "|---|---|---:|---:|---:|",
+          *[f"| {h['nama']} ({' / '.join(h['label'])}) | {h['satuan']} | {d(h['titik'][0], 2)} | {d(h['titik'][1], 2)} | {d(h['titik'][2], 2)} |"
+            for h in fz["himpunan"].values()], "",
+          f"Pembanding: **{NAMA_KUERI_TEGAS}** memakai kueri yang sama, tetapi tiap syarat hanya terpenuhi atau "
+          "tidak (potongan α = 0,5), seperti kueri basis data biasa; **"
+          f"{NAMA_KBF_BOBOT}** adalah jumlah berbobot komponen. Uji McNemar pada Hit@1 terhadap hibrida bawaan.", ""]
+    for nama, v in fz["kelompok"].items():
+        L += [f"Persona {nama} ({v['n']} persona):", "", *tabel_ci(v["hasil"], 1), ""]
+    L += ["Kepekaan batas himpunan kecocokan minat (a / b / c), persona umum, hibrida bawaan:", "",
+          "| a / b / c | Hit@1 | Hit@3 | MRR |", "|---|---:|---:|---:|",
+          *[f"| {k} | {pct(m['hit@1'])} | {pct(m['hit@3'])} | {d(m['mrr'], 3)} |" for k, m in fz["kepekaan_minat"].items()], "",
+          "Batas yang dipakai aplikasi 0,6 / 0,8 / 1,0. Batas dipilih dari uji ini, jadi selisihnya adalah hasil "
+          "penyetelan pada simulasi; bandingkan ketiganya dengan KBF pembobotan pada kelompok umum di atas.", ""]
     L += ["## C. Uji pada lowongan nyata", ""]
     if low is None:
         L += ["Berkas lowongan mentah tidak ditemukan; bagian ini dilewati.", ""]

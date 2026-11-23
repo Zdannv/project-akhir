@@ -65,13 +65,24 @@ export type Alasan = { nada: 'cocok' | 'perhatian'; teks: string }
 /** Komponen KBF. `bidang` dan `kesiapan` tidak ada pada isian lama yang belum menjawabnya. */
 export type Komponen = { riasec: number; finansial: number; stabilitas: number; bidang?: number; kesiapan?: number }
 
+/** Kueri fuzzy Tahani: derajat keanggotaan tiap predikat; skor = derajat terkecil (AND = minimum). */
+export type FuzzyKbf = {
+  skor: number
+  penentu: string | null
+  derajat: Record<string, number>
+  nilai: Record<string, number>
+  syarat: Record<string, string>
+  kueri: string[]
+}
+
 export type Rekomendasi = {
   peringkat: number
   profesi_id: string
   nama: string
   sektor: string
   skor: number
-  kbf: { skor: number; komponen: Komponen; bobot: Komponen }
+  /** metode "fuzzy" (fuzzy query Tahani, bawaan) tanpa bobot; hasil lama memakai pembobotan dan tidak punya `metode`. */
+  kbf: { metode?: 'fuzzy' | 'bobot'; skor: number; komponen: Komponen; bobot?: Komponen; fuzzy?: FuzzyKbf }
   /** `kosinus` tidak ada pada hasil yang dihitung sebelum ukuran gabungan dipakai. */
   cbf: { skor: number; cakupan: number; kosinus?: number }
   /** Collaborative filtering berbasis tetangga; hanya ada kalau sudah ada profesional berlabel. */

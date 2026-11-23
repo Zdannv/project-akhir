@@ -94,17 +94,17 @@ def test_bobot_berjumlah_satu():
 
 def test_kepribadian_tidak_dipakai_skema_bawaan():
     p = KB.cari_profesi("C010")
-    hasil = skor_kbf(profil(big5=dict.fromkeys("OCEAN", 0.5)), p)
+    hasil = skor_kbf(profil(big5=dict.fromkeys("OCEAN", 0.5)), p, metode="bobot")
     assert "big5" not in hasil["bobot"]
     # Skema pembanding yang masih memakai kepribadian tetap bisa dihitung.
-    assert "big5" in skor_kbf(profil(big5=dict.fromkeys("OCEAN", 0.5)), p, skema="dengan_kepribadian")["bobot"]
+    assert "big5" in skor_kbf(profil(big5=dict.fromkeys("OCEAN", 0.5)), p, skema="dengan_kepribadian", metode="bobot")["bobot"]
 
 
 def test_stabilitas_hanya_untuk_yang_punya_tanggungan():
     p = KB.cari_profesi("C033")  # Blockchain Developer, stabilitas rendah
     b5 = dict(O=0.8, C=0.8, E=0.3, A=0.4, N=0.4)  # skema proposal masih memakai kepribadian
-    tanpa = skor_kbf(profil(big5=b5), p, skema="proposal")
-    dengan = skor_kbf(profil(punya_tanggungan=True, big5=b5), p, skema="proposal")
+    tanpa = skor_kbf(profil(big5=b5), p, skema="proposal", metode="bobot")
+    dengan = skor_kbf(profil(punya_tanggungan=True, big5=b5), p, skema="proposal", metode="bobot")
     assert tanpa["bobot"]["stabilitas"] == 0 and dengan["bobot"]["stabilitas"] == 0.15
     assert dengan["skor"] < tanpa["skor"]
 
@@ -124,11 +124,11 @@ def test_minat_bidang_dan_kesiapan():
 
     # Komponen tanpa data dilewati dan bobotnya dinormalkan ulang.
     pm = KB.cari_profesi("C023")  # IT Project Manager, minimal 3 tahun
-    tanpa_data = skor_kbf(profil(), pm)
+    tanpa_data = skor_kbf(profil(), pm, metode="bobot")
     assert "bidang" not in tanpa_data["bobot"] and math.isclose(sum(tanpa_data["bobot"].values()), 1.0, abs_tol=1e-3)
     minat = dict.fromkeys((b["kode"] for b in KB.bidang), 0.5) | {"MANAJEMEN": 1.0}
-    baru = skor_kbf(profil(bidang=minat, pengalaman=0), pm)
-    senior = skor_kbf(profil(bidang=minat, pengalaman=5), pm)
+    baru = skor_kbf(profil(bidang=minat, pengalaman=0), pm, metode="bobot")
+    senior = skor_kbf(profil(bidang=minat, pengalaman=5), pm, metode="bobot")
     assert baru["komponen"]["kesiapan"] == 0.0 and senior["komponen"]["kesiapan"] == 1.0
     assert senior["skor"] > baru["skor"]
 

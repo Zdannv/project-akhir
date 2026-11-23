@@ -19,5 +19,3 @@ data/*.db*
 !.env.example
 .vercel
 
-# Model hasil pelatihan (ml/latih_transformer.py), ratusan MB
-ml/keluaran/

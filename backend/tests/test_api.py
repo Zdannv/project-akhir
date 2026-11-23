@@ -152,7 +152,7 @@ def test_dasbor_peneliti(klien, monkeypatch):
     d = klien.get("/api/peneliti/ringkasan").json()
     assert d["n"] == 1 and d["n_pakar"] == 1 and d["sus"][0] == 75.0
     assert d["skill_lain"] == [["svelte", 1]] and d["responden"][0]["profesi_aktual"] == "Data Scientist"
-    assert "Hibrida bawaan (korelasi, α = 0,5)" in d["pakar"] and len(d["pakar"]) == 13
+    assert "Hibrida bawaan (KBF fuzzy Tahani, α = 0,5)" in d["pakar"] and len(d["pakar"]) == 15
     assert {"Baseline: RIASEC saja (indeks Iachan)", "Baseline: acak (nilai harapan)"} <= set(d["pakar"])
     assert d["penjelasan"]["n"] == 1 and d["penjelasan"]["rata"] == 4.0
     assert d["pakar_uji"]["n"] == 1 and "Hibrida tanpa RIASEC (α = 0,5)" in d["pakar_uji"]["uji"]
@@ -182,7 +182,7 @@ def test_minat_bidang_dan_pengalaman(klien):
     h = klien.get(f"/api/rekomendasi/{rid}").json()
     teratas = h["hasil"]["rekomendasi"][0]
     assert {"bidang", "kesiapan"} <= set(teratas["kbf"]["komponen"])
-    assert abs(sum(teratas["kbf"]["bobot"].values()) - 1) < 1e-3
+    assert teratas["kbf"]["metode"] == "fuzzy" and set(teratas["kbf"]["fuzzy"]["derajat"]) >= {"minat", "bidang", "pengalaman"}
     assert h["data_diri"]["pengalaman_tahun"] == 0 and h["data_diri"]["bidang"]["Data & analitik"] == 1.0
     # Minat hanya pada data dan belum berpengalaman: profesi senior tidak di puncak.
     assert teratas["pengalaman_min_tahun"] <= 1
