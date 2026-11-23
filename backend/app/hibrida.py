@@ -195,7 +195,9 @@ def susun_alasan(profil: ProfilPengguna, profesi: dict, baris: dict,
 
     sama = [h for h in kode if h in profesi["kode_holland"]]
     # Ambang 0,7: korelasi +0,4 ke atas, atau indeks Iachan dengan huruf pertama sama.
-    if k["riasec"] >= 0.7:
+    # Dengan fuzzy, "sejalan" hanya bila predikat minat TINGGI juga terpenuhi setidaknya separuh,
+    # supaya tidak bertentangan dengan alasan predikat penentu di atas.
+    if k["riasec"] >= 0.7 and (not f or f["derajat"].get("minat", 1.0) >= 0.5):
         tambah("cocok", f"Minatmu ({kode}) sejalan dengan tipe minat profesi ini ({profesi['kode_holland']}).")
     elif sama:
         tambah("cocok", f"Sebagian minatmu ({', '.join(sama)}) cocok dengan tipe minat profesi ini ({profesi['kode_holland']}).")
