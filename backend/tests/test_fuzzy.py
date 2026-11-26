@@ -30,13 +30,33 @@ def test_fungsi_keanggotaan():
 def test_susun_kueri():
     assert [p.kunci for p in fuzzy.susun_kueri(profil())] == ["minat"]
     k = fuzzy.susun_kueri(profil(bidang={"WEB": 1.0}, pengalaman=0, ekspektasi_gaji=13_000_000, punya_tanggungan=True))
-    assert {p.kunci: p.tingkat for p in k} == {
-        "minat": ("TINGGI",), "bidang": ("TINGGI",), "gaji": ("SEDANG", "TINGGI"),
-        "pengalaman": ("RENDAH",), "stabilitas": ("SEDANG", "TINGGI")}
-    assert k[2].teks() == "Gaji (SEDANG OR TINGGI)" and k[3].teks() == "Pengalaman PEMULA"
-    # Pengalaman 5 tahun (SENIOR): semua syarat pengalaman diterima.
-    p = next(p for p in fuzzy.susun_kueri(profil(pengalaman=5)) if p.kunci == "pengalaman")
-    assert p.tingkat == ("RENDAH", "SEDANG", "TINGGI") and p.derajat(3) == 1.0
+    assert [p.teks() for p in k] == [
+        "Kecocokan minat (RIASEC) TINGGI", "Minat bidang kerja TINGGI", "Gaji NOT RENDAH",
+        "Pengalaman PEMULA", "Stabilitas kerja NOT RENDAH"]
+    # Syarat yang pasti dipenuhi semua profesi tidak ikut kueri.
+    kunci = [p.kunci for p in fuzzy.susun_kueri(profil(pengalaman=5, ekspektasi_gaji=7_000_000))]
+    assert "pengalaman" not in kunci and "gaji" not in kunci
+    # Ekspektasi tepat di titik temu RENDAH-SEDANG (10 juta) masuk ke tingkat bawah.
+    assert "gaji" not in [p.kunci for p in fuzzy.susun_kueri(profil(ekspektasi_gaji=10_000_000))]
+    g = next(p for p in fuzzy.susun_kueri(profil(ekspektasi_gaji=20_000_000)) if p.kunci == "gaji")
+    assert g.teks() == "Gaji TINGGI"
+    m = next(p for p in fuzzy.susun_kueri(profil(pengalaman=2)) if p.kunci == "pengalaman")
+    assert m.teks() == "Pengalaman NOT SENIOR"
+
+
+def test_syarat_atau_lebih_tidak_turun_di_titik_temu():
+    """SEDANG OR TINGGI (maksimum) bernilai 0,5 di titik temu SEDANG-TINGGI karena
+    himpunannya saling tumpang-tindih. NOT RENDAH harus bernilai 1 di seluruh
+    wilayah SEDANG ke atas."""
+    gaji = next(p for p in fuzzy.susun_kueri(profil(ekspektasi_gaji=13_000_000)) if p.kunci == "gaji")
+    for x in (12, 13.5, 15, 16.5, 18, 25):
+        assert gaji.derajat(x) == 1.0
+    assert gaji.derajat(10) == pytest.approx(fuzzy.GAJI.derajat(10)["SEDANG"])   # wilayah peralihan
+    assert gaji.derajat(5) == 0.0
+    pengalaman = next(p for p in fuzzy.susun_kueri(profil(pengalaman=2)) if p.kunci == "pengalaman")
+    for x in (0, 0.75, 1, 1.5):
+        assert pengalaman.derajat(x) == 1.0
+    assert pengalaman.derajat(3) == 0.0
 
 
 def minat_dari(p: dict) -> dict[str, float]:

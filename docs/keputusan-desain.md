@@ -445,10 +445,12 @@ derajatnya tinggi, bukan nol.
    lengkapnya ada di hasil-evaluasi.md A.10.
 2. Penyusunan kueri dari jawaban pengguna (`susun_kueri`):
    - kecocokan minat TINGGI dan minat bidang TINGGI (selalu);
-   - gaji pada tingkat ekspektasi pengguna atau di atasnya (OR = maksimum);
-   - syarat pengalaman pada tingkat pengalaman pengguna atau di bawahnya;
-   - stabilitas SEDANG OR TINGGI, hanya bagi yang menanggung keluarga.
-3. Derajat keanggotaan tiap predikat untuk tiap profesi.
+   - gaji pada tingkat ekspektasi pengguna atau di atasnya: ekspektasi RENDAH
+     (≤ 10 juta) tidak ikut kueri, SEDANG → gaji NOT RENDAH, TINGGI → gaji TINGGI;
+   - syarat pengalaman pada tingkat pengalaman pengguna atau di bawahnya: PEMULA →
+     PEMULA, MENENGAH → NOT SENIOR, SENIOR tidak ikut kueri;
+   - stabilitas NOT RENDAH, hanya bagi yang menanggung keluarga.
+3. Derajat keanggotaan tiap predikat untuk tiap profesi (NOT = 1 − derajat).
 4. Fire strength = AND = minimum seluruh derajat. Inilah Skor_KBF. Predikat
    dengan derajat terkecil disebut *penentu* dan ditampilkan ke pengguna sebagai
    alasan ("syarat yang paling menahan kecocokan profilmu").
@@ -456,22 +458,42 @@ derajatnya tinggi, bukan nol.
 Penyaring mutlak pendidikan tetap tegas, karena syarat ijazah adalah aturan dan
 bukan preferensi. CBF, kNN lowongan, dan rumus hibrida tidak berubah.
 
-**Hasil (simulasi, hasil-evaluasi.md A.10).** Pada keempat kelompok persona,
-hibrida dengan fuzzy Tahani sama atau lebih baik daripada kueri tegas yang sama
-dan daripada pembobotan lama:
+**Koreksi 26 November 2026: "atau lebih" ditulis dengan NOT, bukan OR.** Versi
+pertama menulis syarat "SEDANG atau lebih" sebagai SEDANG OR TINGGI (maksimum).
+Ketiga himpunan saling tumpang-tindih dan jumlah derajatnya selalu 1, sehingga di
+titik temu dua himpunan maksimumnya hanya 0,5. Akibatnya profesi bergaji 15 juta
+(titik temu SEDANG–TINGGI) hanya "setengah memenuhi" syarat gaji SEDANG ke atas,
+dan bagi pengguna berekspektasi RENDAH, 21 dari 35 profesi mendapat derajat gaji
+di bawah 1 walaupun semuanya memenuhi ekspektasi. Karena skor = minimum, derajat
+0,5 itu bisa menjadi penentu dan muncul sebagai alasan yang keliru. Sekarang
+syarat "X atau lebih" = NOT (himpunan di bawah X), yang bernilai 1 di seluruh
+wilayah X ke atas dan sama dengan X di wilayah peralihan; syarat yang pasti
+dipenuhi semua profesi tidak ikut kueri. NOT adalah operator baku model Tahani
+(komplemen), jadi metodenya tidak berubah. Contoh perhitungan lengkap ada di
+hasil-evaluasi.md A.11.
+
+**Hasil (simulasi, hasil-evaluasi.md A.10; setelah koreksi NOT).** Pada keempat
+kelompok persona, hibrida dengan fuzzy Tahani lebih baik daripada kueri tegas yang
+sama dan daripada pembobotan lama:
 
 | Kelompok | Fuzzy Tahani | Kueri tegas | Pembobotan lama |
 |---|---:|---:|---:|
-| Umum | 79,3% | 75,9% | 72,1% |
-| Pemula (2–4 keahlian) | 61,4% | 62,8% (p = 0,18) | 41,4% |
-| Mahasiswa (0 tahun) | 80,3% | 70,1% | 77,0% |
-| Bertanggungan | 76,2% | 72,4% | 68,9% |
+| Umum | 82,1% | 75,9% | 72,1% |
+| Pemula (2–4 keahlian) | 67,9% | 62,8% | 41,4% |
+| Mahasiswa (0 tahun) | 79,6% | 70,1% | 77,0% (p = 0,045) |
+| Bertanggungan | 77,4% | 72,4% | 68,9% |
 
-Angka di atas adalah Hit@1. Semua selisih lain p < 0,01 (McNemar).
+Angka di atas adalah Hit@1. Semua selisih lain p < 0,001 (McNemar). Pada
+mahasiswa, selisih dengan pembobotan tipis: McNemar Hit@1 p = 0,045, Wilcoxon
+peringkat p = 0,22 (tidak bermakna).
+
+Sebelum koreksi NOT angkanya 79,3% / 61,4% / 80,3% / 76,2%, dan pada pemula
+fuzzy belum lebih baik daripada kueri tegas (p = 0,18). Kenaikan terbesar ada
+pada persona pemula (+6,5 poin); pada mahasiswa turun 0,7 poin.
 
 **Yang perlu dijelaskan jujur.**
 
-- *KBF saja* dengan fuzzy (54,6%) lebih rendah daripada KBF saja dengan pembobotan
+- *KBF saja* dengan fuzzy (60,6%) lebih rendah daripada KBF saja dengan pembobotan
   (74,5%). Operator minimum hanya melihat satu predikat terlemah, sehingga banyak
   profesi mendapat fire strength yang sama. Keunggulan fuzzy baru terlihat setelah
   digabung dengan skill di hibrida, yaitu konfigurasi yang dipakai aplikasi.

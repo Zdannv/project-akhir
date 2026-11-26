@@ -8,22 +8,31 @@ hampir memenuhi dibuang sama sekali. Sebagai gantinya jawaban diterjemahkan
 menjadi kueri berbahasa (linguistik), misalnya
 
     kecocokan minat TINGGI  AND  minat bidang TINGGI
-    AND  gaji (SEDANG OR TINGGI)  AND  syarat pengalaman PEMULA
-    AND  stabilitas (SEDANG OR TINGGI)            <- hanya bila ada tanggungan
+    AND  gaji NOT RENDAH  AND  syarat pengalaman PEMULA
+    AND  stabilitas NOT RENDAH                    <- hanya bila ada tanggungan
 
 lalu dijawab dengan model Tahani (Tahani, 1977; Kusumadewi & Purnomo, 2010):
 
   1. Fuzzifikasi. Tiap atribut dipetakan ke himpunan fuzzy RENDAH / SEDANG /
      TINGGI dengan fungsi keanggotaan bahu kiri, segitiga, dan bahu kanan.
-  2. Derajat keanggotaan tiap predikat untuk tiap profesi. OR = maksimum.
+  2. Derajat keanggotaan tiap predikat untuk tiap profesi. NOT = 1 - derajat.
   3. Fire strength = AND seluruh predikat = minimum (t-norm Zadeh).
   4. Profesi diurutkan menurut fire strength; inilah skor KBF (0 - 1) yang
      kemudian digabung dengan CBF dan kNN di hibrida.py.
 
+Syarat "tingkat X atau lebih" ditulis sebagai NOT terhadap himpunan di bawahnya,
+bukan OR himpunan-himpunannya. Ketiga himpunan saling tumpang-tindih dan jumlah
+derajatnya selalu 1, sehingga SEDANG OR TINGGI (maksimum) turun ke 0,5 tepat di
+titik temu SEDANG dan TINGGI: profesi bergaji 15 juta hanya "setengah memenuhi"
+syarat gaji SEDANG ke atas, padahal jelas memenuhinya. NOT RENDAH = 1 - RENDAH
+bernilai 1 di seluruh wilayah SEDANG dan TINGGI, dan sama dengan SEDANG di
+wilayah peralihan RENDAH-SEDANG.
+
 Predikat yang datanya tidak ada (isian lama tanpa minat bidang, ekspektasi gaji
-tidak diisi, tidak menanggung keluarga) tidak ikut kueri. Penyaring mutlak
-pendidikan tetap tegas (kbf.saring): syarat ijazah memang aturan, bukan
-preferensi.
+tidak diisi, tidak menanggung keluarga) tidak ikut kueri, begitu pula predikat
+yang pasti dipenuhi semua profesi (ekspektasi gaji RENDAH, pengalaman SENIOR).
+Penyaring mutlak pendidikan tetap tegas (kbf.saring): syarat ijazah memang
+aturan, bukan preferensi.
 
 Batas himpunan fuzzy disusun dari sebaran data di basis pengetahuan (lihat
 komentar tiap variabel) dan dicatat lengkap di docs/keputusan-desain.md.
@@ -120,22 +129,22 @@ VARIABEL = {"minat": MINAT, "bidang": BIDANG, "gaji": GAJI, "pengalaman": PENGAL
 # ── Kueri ───────────────────────────────────────────────────────────────────
 @dataclass(frozen=True)
 class Predikat:
-    """Satu syarat kueri: <variabel> IS (t1 OR t2 ...)."""
+    """Satu syarat kueri: <variabel> IS t, atau <variabel> NOT t bila negasi."""
 
     kunci: str                # kunci VARIABEL sekaligus kunci komponen di keluaran
-    tingkat: tuple[str, ...]
+    tingkat: str
+    negasi: bool = False
 
     def syarat(self) -> str:
-        v = VARIABEL[self.kunci]
-        return " OR ".join(v.nama_tingkat(t) for t in self.tingkat)
+        nama = VARIABEL[self.kunci].nama_tingkat(self.tingkat)
+        return f"NOT {nama}" if self.negasi else nama
 
     def teks(self) -> str:
-        isi = self.syarat()
-        return f"{VARIABEL[self.kunci].nama} {isi if len(self.tingkat) == 1 else '(' + isi + ')'}"
+        return f"{VARIABEL[self.kunci].nama} {self.syarat()}"
 
     def derajat(self, x: float) -> float:
-        d = VARIABEL[self.kunci].derajat(x)
-        return max(d[t] for t in self.tingkat)
+        d = VARIABEL[self.kunci].derajat(x)[self.tingkat]
+        return 1.0 - d if self.negasi else d
 
 
 # Nama komponen KBF lama -> predikat fuzzy yang setara (untuk ablasi "tanpa_<komponen>").
@@ -148,23 +157,37 @@ def susun_kueri(profil, tanpa: tuple[str, ...] = ()) -> list[Predikat]:
 
     * Minat dan minat bidang: selalu TINGGI; yang dicari profesi yang paling
       sesuai minat.
-    * Gaji: tingkat ekspektasi pengguna atau lebih tinggi. Ekspektasi 10 juta
-      (SEDANG) -> gaji SEDANG OR TINGGI. Tidak diisi -> tidak ikut kueri.
-    * Pengalaman: syarat profesi pada tingkat pengalaman pengguna atau di
-      bawahnya. Mahasiswa (0 tahun, PEMULA) -> syarat PEMULA.
-    * Stabilitas: hanya bagi yang menanggung keluarga, SEDANG OR TINGGI.
+    * Gaji: tingkat ekspektasi pengguna atau lebih tinggi.
+        ekspektasi RENDAH (<= 10 juta)        -> tidak ikut kueri, semua profesi memenuhi
+        ekspektasi SEDANG (> 10 s.d. 15 juta) -> gaji NOT RENDAH
+        ekspektasi TINGGI (> 15 juta)         -> gaji TINGGI
+      Tidak diisi -> tidak ikut kueri.
+    * Pengalaman: syarat profesi pada tingkat pengalaman pengguna atau di bawahnya.
+        PEMULA (mahasiswa, 0 tahun) -> syarat PEMULA
+        MENENGAH                    -> syarat NOT SENIOR
+        SENIOR                      -> tidak ikut kueri, semua syarat terpenuhi
+    * Stabilitas: hanya bagi yang menanggung keluarga, NOT RENDAH.
+
+    Di titik temu dua himpunan (derajat sama-sama 0,5) jawaban pengguna masuk ke
+    tingkat yang lebih rendah: ekspektasi gaji tepat 10 juta dianggap RENDAH.
     """
-    kueri = [Predikat("minat", (TINGGI,))]
+    kueri = [Predikat("minat", TINGGI)]
     if profil.bidang:
-        kueri.append(Predikat("bidang", (TINGGI,)))
+        kueri.append(Predikat("bidang", TINGGI))
     if profil.ekspektasi_gaji > 0:
         t = GAJI.tingkat(profil.ekspektasi_gaji / 1e6)
-        kueri.append(Predikat("gaji", TINGKAT[TINGKAT.index(t):]))
+        if t == SEDANG:
+            kueri.append(Predikat("gaji", RENDAH, negasi=True))
+        elif t == TINGGI:
+            kueri.append(Predikat("gaji", TINGGI))
     if profil.pengalaman is not None:
         t = PENGALAMAN.tingkat(profil.pengalaman)
-        kueri.append(Predikat("pengalaman", TINGKAT[: TINGKAT.index(t) + 1]))
+        if t == RENDAH:
+            kueri.append(Predikat("pengalaman", RENDAH))
+        elif t == SEDANG:
+            kueri.append(Predikat("pengalaman", TINGGI, negasi=True))
     if profil.punya_tanggungan:
-        kueri.append(Predikat("stabilitas", (SEDANG, TINGGI)))
+        kueri.append(Predikat("stabilitas", RENDAH, negasi=True))
     # Ablasi (evaluasi saja): buang predikat tertentu dari kueri.
     return [p for p in kueri if p.kunci not in tanpa]
 

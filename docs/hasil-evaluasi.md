@@ -16,17 +16,17 @@ berpasangan terhadap hibrida bawaan pada persona yang sama.
 
 | Konfigurasi | Hit@1 (95% CI) | Hit@3 | Hit@5 | MRR (95% CI) | p McNemar Hit@1 | p Wilcoxon RR |
 |---|---:|---:|---:|---:|---:|---:|
-| KBF saja (fuzzy Tahani, α = 1,0) | 54,6% (52,0%–57,2%) | 88,5% | 95,1% | 0,716 (0,698–0,733) | < 0,001 | < 0,001 |
+| KBF saja (fuzzy Tahani, α = 1,0) | 60,6% (58,1%–63,2%) | 90,5% | 95,5% | 0,755 (0,738–0,773) | < 0,001 | < 0,001 |
 | KBF saja (pembobotan, α = 1,0) | 74,5% (72,2%–76,7%) | 96,2% | 99,6% | 0,844 (0,830–0,858) | < 0,001 | < 0,001 |
 | Hibrida dengan KBF pembobotan (rancangan sebelumnya) | 72,3% (69,9%–74,6%) | 97,1% | 99,9% | 0,841 (0,827–0,854) | < 0,001 | < 0,001 |
 | CBF saja (α = 0,0, tanpa kNN lowongan) | 91,0% (89,4%–92,4%) | 99,1% | 99,9% | 0,949 (0,941–0,958) | < 0,001 | < 0,001 |
 | Sisi skill: CBF + kNN lowongan (α = 0,0) | 64,6% (62,0%–67,0%) | 90,6% | 97,8% | 0,780 (0,765–0,797) | < 0,001 | < 0,001 |
-| Hibrida tanpa kNN lowongan (β = 0, rancangan sebelumnya) | 83,3% (81,2%–85,1%) | 98,6% | 100,0% | 0,906 (0,895–0,918) | 0,003 | 0,003 |
-| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 79,6% (77,5%–81,7%) | 98,1% | 99,6% | 0,885 (0,872–0,897) | acuan | acuan |
+| Hibrida tanpa kNN lowongan (β = 0, rancangan sebelumnya) | 88,5% (86,7%–90,1%) | 98,4% | 99,9% | 0,932 (0,922–0,942) | < 0,001 | < 0,001 |
+| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 81,3% (79,2%–83,2%) | 98,1% | 99,6% | 0,893 (0,881–0,905) | acuan | acuan |
 | Hibrida dengan bobot KBF proposal (α = 0,5) | 68,6% (66,1%–70,9%) | 94,8% | 98,9% | 0,814 (0,800–0,829) | < 0,001 | < 0,001 |
-| Hibrida dengan cosine murni (α = 0,5) | 81,1% (79,0%–83,1%) | 98,4% | 99,6% | 0,894 (0,883–0,906) | < 0,001 | < 0,001 |
+| Hibrida dengan cosine murni (α = 0,5) | 82,1% (80,0%–84,1%) | 98,3% | 99,7% | 0,900 (0,888–0,911) | 0,008 | < 0,001 |
 | Hibrida proposal (Iachan, α = 0,6) | 88,9% (87,2%–90,5%) | 97,9% | 99,4% | 0,934 (0,925–0,944) | < 0,001 | < 0,001 |
-| Hibrida tanpa RIASEC (α = 0,5) | 73,8% (71,4%–76,0%) | 97,5% | 99,6% | 0,851 (0,837–0,864) | < 0,001 | < 0,001 |
+| Hibrida tanpa RIASEC (α = 0,5) | 75,4% (73,0%–77,5%) | 97,1% | 99,6% | 0,858 (0,845–0,872) | < 0,001 | < 0,001 |
 | Hibrida dengan kepribadian (rancangan sebelumnya) | 71,6% (69,2%–73,9%) | 96,9% | 99,6% | 0,836 (0,822–0,850) | < 0,001 | < 0,001 |
 | Baseline: RIASEC saja (indeks Iachan) | 18,1% (16,1%–20,2%) | 35,2% | 44,2% | 0,324 (0,306–0,343) | < 0,001 | < 0,001 |
 | Baseline: RIASEC saja (korelasi) | 34,5% (32,1%–37,0%) | 66,4% | 77,6% | 0,534 (0,515–0,553) | < 0,001 | < 0,001 |
@@ -40,41 +40,41 @@ Kongruensi minat berbasis korelasi (bawaan):
 | Konfigurasi | Hit@1 | Hit@3 | Hit@5 | MRR |
 |---|---:|---:|---:|---:|
 | α = 0,0 | 64,6% | 90,6% | 97,8% | 0,780 |
-| α = 0,1 | 66,9% | 94,0% | 98,6% | 0,802 |
-| α = 0,2 | 69,1% | 95,9% | 99,2% | 0,820 |
-| α = 0,3 | 72,6% | 96,8% | 99,6% | 0,843 |
-| α = 0,4 | 77,3% | 97,6% | 99,6% | 0,871 |
-| α = 0,5 | 79,6% | 98,1% | 99,6% | 0,885 |
-| α = 0,6 | 77,7% | 97,7% | 99,6% | 0,873 |
-| α = 0,7 | 74,3% | 96,9% | 99,4% | 0,853 |
-| α = 0,8 | 69,8% | 95,6% | 99,2% | 0,826 |
-| α = 0,9 | 65,5% | 94,2% | 98,8% | 0,797 |
-| α = 1,0 | 54,6% | 88,5% | 95,1% | 0,716 |
+| α = 0,1 | 67,1% | 94,6% | 98,9% | 0,804 |
+| α = 0,2 | 69,9% | 96,5% | 99,4% | 0,826 |
+| α = 0,3 | 74,6% | 97,4% | 99,7% | 0,855 |
+| α = 0,4 | 79,4% | 98,1% | 99,7% | 0,884 |
+| α = 0,5 | 81,3% | 98,1% | 99,6% | 0,893 |
+| α = 0,6 | 80,6% | 97,6% | 99,6% | 0,888 |
+| α = 0,7 | 79,4% | 96,6% | 99,4% | 0,879 |
+| α = 0,8 | 77,7% | 95,7% | 99,3% | 0,868 |
+| α = 0,9 | 74,9% | 94,5% | 98,9% | 0,850 |
+| α = 1,0 | 60,6% | 90,5% | 95,5% | 0,755 |
 
 Kongruensi minat dengan indeks Iachan (proposal):
 
 | Konfigurasi | Hit@1 | Hit@3 | Hit@5 | MRR |
 |---|---:|---:|---:|---:|
 | α = 0,0 | 64,6% | 90,6% | 97,8% | 0,780 |
-| α = 0,1 | 66,6% | 93,1% | 98,3% | 0,799 |
-| α = 0,2 | 68,4% | 94,3% | 98,8% | 0,813 |
-| α = 0,3 | 72,1% | 94,7% | 98,7% | 0,835 |
-| α = 0,4 | 75,9% | 94,7% | 98,3% | 0,855 |
-| α = 0,5 | 75,4% | 94,5% | 98,2% | 0,851 |
-| α = 0,6 | 72,1% | 93,6% | 98,1% | 0,830 |
-| α = 0,7 | 67,5% | 91,9% | 97,9% | 0,800 |
-| α = 0,8 | 61,8% | 90,5% | 97,6% | 0,766 |
-| α = 0,9 | 58,6% | 88,2% | 97,1% | 0,742 |
-| α = 1,0 | 43,2% | 68,3% | 77,4% | 0,576 |
+| α = 0,1 | 66,7% | 93,3% | 98,4% | 0,800 |
+| α = 0,2 | 69,5% | 94,6% | 98,9% | 0,820 |
+| α = 0,3 | 74,3% | 94,8% | 98,6% | 0,846 |
+| α = 0,4 | 76,9% | 95,1% | 98,3% | 0,860 |
+| α = 0,5 | 75,0% | 94,4% | 98,2% | 0,847 |
+| α = 0,6 | 72,8% | 93,3% | 98,1% | 0,831 |
+| α = 0,7 | 69,4% | 91,3% | 97,9% | 0,808 |
+| α = 0,8 | 66,1% | 89,5% | 97,6% | 0,785 |
+| α = 0,9 | 62,6% | 88,0% | 97,1% | 0,762 |
+| α = 1,0 | 45,5% | 69,0% | 77,6% | 0,589 |
 
 ### A.3 Ukuran kongruensi RIASEC
 
 | Konfigurasi | Hit@1 | Hit@3 | Hit@5 | MRR |
 |---|---:|---:|---:|---:|
-| Hibrida, iachan | 75,4% | 94,5% | 98,2% | 0,851 |
-| Hibrida, korelasi | 79,6% | 98,1% | 99,6% | 0,885 |
-| KBF saja, iachan | 43,2% | 68,3% | 77,4% | 0,576 |
-| KBF saja, korelasi | 54,6% | 88,5% | 95,1% | 0,716 |
+| Hibrida, iachan | 75,0% | 94,4% | 98,2% | 0,847 |
+| Hibrida, korelasi | 81,3% | 98,1% | 99,6% | 0,893 |
+| KBF saja, iachan | 45,5% | 69,0% | 77,6% | 0,589 |
+| KBF saja, korelasi | 60,6% | 90,5% | 95,5% | 0,755 |
 
 ### A.4 Ruang vektor CBF
 
@@ -84,13 +84,13 @@ saja (`profesi`), untuk persona spesialis dan generalis.
 | Konfigurasi | Hit@1 | Hit@3 | Hit@5 | MRR |
 |---|---:|---:|---:|---:|
 | CBF saja, ruang profesi — spesialis (2 skill lain) | 84,1% | 97,7% | 99,7% | 0,909 |
-| Hibrida, ruang profesi — spesialis (2 skill lain) | 78,4% | 97,8% | 99,6% | 0,877 |
+| Hibrida, ruang profesi — spesialis (2 skill lain) | 80,4% | 98,0% | 99,6% | 0,888 |
 | CBF saja, ruang global — spesialis (2 skill lain) | 91,0% | 99,1% | 99,9% | 0,949 |
-| Hibrida, ruang global — spesialis (2 skill lain) | 79,6% | 98,1% | 99,6% | 0,885 |
+| Hibrida, ruang global — spesialis (2 skill lain) | 81,3% | 98,1% | 99,6% | 0,893 |
 | CBF saja, ruang profesi — generalis (15 skill lain) | 82,6% | 96,8% | 99,4% | 0,898 |
-| Hibrida, ruang profesi — generalis (15 skill lain) | 74,1% | 96,7% | 99,1% | 0,854 |
+| Hibrida, ruang profesi — generalis (15 skill lain) | 78,6% | 97,4% | 99,1% | 0,878 |
 | CBF saja, ruang global — generalis (15 skill lain) | 90,4% | 98,7% | 99,9% | 0,945 |
-| Hibrida, ruang global — generalis (15 skill lain) | 74,9% | 96,9% | 99,1% | 0,859 |
+| Hibrida, ruang global — generalis (15 skill lain) | 79,0% | 97,5% | 99,1% | 0,881 |
 
 ### A.5 Kurva ketahanan terhadap derau
 
@@ -98,20 +98,20 @@ Derau minat (σ) dibesarkan; keahlian tetap seperti persona bawaan:
 
 | σ | Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) Hit@1 | KBF saja Hit@1 | CBF saja Hit@1 | Baseline: kecocokan keahlian Jaccard Hit@1 |
 |---:|---:|---:|---:|---:|
-| 0,06 | 80,0% | 58,4% | 93,0% | 98,6% |
-| 0,12 | 78,0% | 54,9% | 93,0% | 98,6% |
-| 0,20 | 73,1% | 35,0% | 93,0% | 98,6% |
-| 0,30 | 66,3% | 21,0% | 93,0% | 98,6% |
-| 0,40 | 64,4% | 12,6% | 93,0% | 98,6% |
+| 0,06 | 82,7% | 68,7% | 93,0% | 98,6% |
+| 0,12 | 79,9% | 60,0% | 93,0% | 98,6% |
+| 0,20 | 73,7% | 37,6% | 93,0% | 98,6% |
+| 0,30 | 66,6% | 23,1% | 93,0% | 98,6% |
+| 0,40 | 64,1% | 13,6% | 93,0% | 98,6% |
 
 Keahlian makin sedikit (peluang memiliki keahlian profesi dikalikan faktor), σ = 0,20:
 
 | faktor keahlian | Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) Hit@1 | KBF saja Hit@1 | CBF saja Hit@1 | Baseline: kecocokan keahlian Jaccard Hit@1 |
 |---:|---:|---:|---:|---:|
-| 1,00 | 73,1% | 35,0% | 93,0% | 98,6% |
-| 0,60 | 64,1% | 38,4% | 77,6% | 94,1% |
-| 0,35 | 54,0% | 38,7% | 56,1% | 74,9% |
-| 0,15 | 38,0% | 36,3% | 24,6% | 33,9% |
+| 1,00 | 73,7% | 37,6% | 93,0% | 98,6% |
+| 0,60 | 64,0% | 40,0% | 77,6% | 94,1% |
+| 0,35 | 56,3% | 43,0% | 56,1% | 74,9% |
+| 0,15 | 40,3% | 38,6% | 24,6% | 33,9% |
 
 ### A.6 H1: minat bidang pada pengguna berkeahlian sedikit
 
@@ -119,9 +119,9 @@ Keahlian makin sedikit (peluang memiliki keahlian profesi dikalikan faktor), σ 
 
 | Konfigurasi | Hit@1 (95% CI) | Hit@3 | Hit@5 | MRR (95% CI) | p McNemar Hit@3 | p Wilcoxon RR |
 |---|---:|---:|---:|---:|---:|---:|
-| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 60,2% (57,6%–62,7%) | 90,9% | 97,6% | 0,758 (0,742–0,774) | acuan | acuan |
-| Hibrida tanpa minat bidang | 46,9% (44,3%–49,5%) | 73,0% | 83,1% | 0,625 (0,605–0,645) | < 0,001 | < 0,001 |
-| KBF saja | 52,1% (49,5%–54,8%) | 88,6% | 94,4% | 0,700 (0,683–0,717) | 0,013 | < 0,001 |
+| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 66,2% (63,7%–68,6%) | 93,1% | 97,7% | 0,795 (0,780–0,811) | acuan | acuan |
+| Hibrida tanpa minat bidang | 53,9% (51,3%–56,5%) | 78,8% | 88,7% | 0,686 (0,667–0,704) | < 0,001 | < 0,001 |
+| KBF saja | 59,1% (56,5%–61,6%) | 89,9% | 94,7% | 0,743 (0,726–0,760) | < 0,001 | < 0,001 |
 | CBF saja | 52,4% (49,7%–55,0%) | 76,6% | 85,0% | 0,667 (0,649–0,685) | < 0,001 | < 0,001 |
 | Baseline: kecocokan keahlian Jaccard | 52,2% (49,6%–54,8%) | 79,9% | 89,8% | 0,678 (0,660–0,697) | < 0,001 | < 0,001 |
 
@@ -131,13 +131,13 @@ Keahlian makin sedikit (peluang memiliki keahlian profesi dikalikan faktor), σ 
 
 | Konfigurasi | Hit@1 (95% CI) | Hit@3 | Hit@5 | MRR (95% CI) | p McNemar Hit@3 | p Wilcoxon RR |
 |---|---:|---:|---:|---:|---:|---:|
-| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 85,8% (82,5%–88,5%) | 96,9% | 98,5% | 0,915 (0,898–0,933) | acuan | acuan |
-| Hibrida tanpa kesiapan pengalaman | 82,9% (79,4%–85,9%) | 95,2% | 98,1% | 0,891 (0,871–0,911) | 0,004 | < 0,001 |
+| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 88,7% (85,6%–91,1%) | 97,5% | 98,7% | 0,930 (0,913–0,947) | acuan | acuan |
+| Hibrida tanpa kesiapan pengalaman | 85,0% (81,7%–87,8%) | 97,1% | 98,5% | 0,908 (0,889–0,926) | 0,500 | < 0,001 |
 
 | Konfigurasi | Porsi profesi senior di 5 teratas |
 |---|---:|
 | Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 14,7% |
-| Hibrida tanpa kesiapan pengalaman | 20,9% |
+| Hibrida tanpa kesiapan pengalaman | 20,8% |
 
 Wilcoxon porsi senior per persona: p = < 0,001.
 
@@ -147,10 +147,10 @@ Wilcoxon porsi senior per persona: p = < 0,001.
 
 | Konfigurasi | Hit@1 (95% CI) | Hit@3 | Hit@5 | MRR (95% CI) | p McNemar Hit@1 | p Wilcoxon RR |
 |---|---:|---:|---:|---:|---:|---:|
-| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 74,3% (71,9%–76,5%) | 96,4% | 99,3% | 0,852 (0,837–0,866) | acuan | acuan |
-| Hibrida tanpa stabilitas kerja | 76,0% (73,7%–78,2%) | 96,9% | 99,4% | 0,863 (0,849–0,876) | < 0,001 | < 0,001 |
+| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 74,9% (72,6%–77,1%) | 96,6% | 99,3% | 0,852 (0,839–0,865) | acuan | acuan |
+| Hibrida tanpa stabilitas kerja | 79,6% (77,4%–81,6%) | 97,2% | 99,4% | 0,882 (0,869–0,894) | < 0,001 | < 0,001 |
 
-Daftar lima teratas berubah pada 2,4% persona bila komponen stabilitas dibuang.
+Daftar lima teratas berubah pada 2,7% persona bila komponen stabilitas dibuang.
 
 ### A.9 Dampak menghapus kepribadian
 
@@ -160,19 +160,19 @@ Kepribadian persona sesuai profil ideal (1400 persona):
 
 | Konfigurasi | Hit@1 (95% CI) | Hit@3 | Hit@5 | MRR (95% CI) | p McNemar Hit@3 | p Wilcoxon RR |
 |---|---:|---:|---:|---:|---:|---:|
-| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 62,6% (60,1%–65,1%) | 91,7% | 95,9% | 0,770 (0,754–0,786) | acuan | acuan |
+| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 68,0% (65,5%–70,4%) | 93,2% | 96,1% | 0,806 (0,791–0,821) | acuan | acuan |
 | Hibrida dengan kepribadian (rancangan sebelumnya) | 38,9% (36,4%–41,5%) | 81,1% | 92,1% | 0,612 (0,595–0,629) | < 0,001 | < 0,001 |
 
 Kepribadian persona acak (1400 persona):
 
 | Konfigurasi | Hit@1 (95% CI) | Hit@3 | Hit@5 | MRR (95% CI) | p McNemar Hit@3 | p Wilcoxon RR |
 |---|---:|---:|---:|---:|---:|---:|
-| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 61,9% (59,4%–64,4%) | 92,2% | 96,8% | 0,770 (0,754–0,786) | acuan | acuan |
+| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 67,4% (64,9%–69,8%) | 93,6% | 97,1% | 0,806 (0,789–0,820) | acuan | acuan |
 | Hibrida dengan kepribadian (rancangan sebelumnya) | 40,6% (38,0%–43,2%) | 79,9% | 92,6% | 0,617 (0,599–0,634) | < 0,001 | < 0,001 |
 
 ### A.10 Fuzzy query Tahani pada KBF
 
-Skor KBF bawaan adalah fire strength kueri fuzzy model Tahani (app/fuzzy.py): jawaban pengguna diterjemahkan menjadi kueri linguistik, misalnya *kecocokan minat TINGGI AND minat bidang TINGGI AND gaji (SEDANG OR TINGGI) AND pengalaman PEMULA*, tiap predikat diberi derajat keanggotaan 0–1, lalu AND = minimum. Himpunan fuzzy (RENDAH / SEDANG / TINGGI; bahu kiri, segitiga, bahu kanan):
+Skor KBF bawaan adalah fire strength kueri fuzzy model Tahani (app/fuzzy.py): jawaban pengguna diterjemahkan menjadi kueri linguistik, misalnya *kecocokan minat TINGGI AND minat bidang TINGGI AND gaji NOT RENDAH AND pengalaman PEMULA*, tiap predikat diberi derajat keanggotaan 0–1 (NOT = 1 − derajat), lalu AND = minimum. Syarat "tingkat X atau lebih" ditulis sebagai NOT terhadap himpunan di bawahnya, karena OR (maksimum) dua himpunan yang tumpang-tindih turun ke 0,5 di titik temunya. Himpunan fuzzy (RENDAH / SEDANG / TINGGI; bahu kiri, segitiga, bahu kanan):
 
 | Variabel | Satuan | a | b | c |
 |---|---|---:|---:|---:|
@@ -188,7 +188,7 @@ Persona umum (1400 persona):
 
 | Konfigurasi | Hit@1 (95% CI) | Hit@3 | Hit@5 | MRR (95% CI) | p McNemar Hit@1 | p Wilcoxon RR |
 |---|---:|---:|---:|---:|---:|---:|
-| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 79,3% (77,1%–81,3%) | 98,1% | 99,6% | 0,883 (0,870–0,895) | acuan | acuan |
+| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 82,1% (80,0%–84,0%) | 98,1% | 99,6% | 0,898 (0,886–0,909) | acuan | acuan |
 | Hibrida dengan kueri tegas (tanpa fuzzy) | 75,9% (73,6%–78,1%) | 96,4% | 99,4% | 0,860 (0,846–0,872) | < 0,001 | < 0,001 |
 | Hibrida dengan KBF pembobotan (rancangan sebelumnya) | 72,1% (69,7%–74,4%) | 96,7% | 99,6% | 0,839 (0,824–0,852) | < 0,001 | < 0,001 |
 
@@ -196,23 +196,23 @@ Persona pemula (2–4 keahlian) (1400 persona):
 
 | Konfigurasi | Hit@1 (95% CI) | Hit@3 | Hit@5 | MRR (95% CI) | p McNemar Hit@1 | p Wilcoxon RR |
 |---|---:|---:|---:|---:|---:|---:|
-| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 61,4% (58,8%–63,9%) | 91,5% | 96,4% | 0,766 (0,749–0,783) | acuan | acuan |
-| Hibrida dengan kueri tegas (tanpa fuzzy) | 62,8% (60,2%–65,3%) | 91,1% | 95,9% | 0,769 (0,751–0,785) | 0,179 | 0,657 |
+| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 67,9% (65,4%–70,3%) | 92,8% | 97,1% | 0,807 (0,791–0,822) | acuan | acuan |
+| Hibrida dengan kueri tegas (tanpa fuzzy) | 62,8% (60,2%–65,3%) | 91,1% | 95,9% | 0,769 (0,751–0,785) | < 0,001 | < 0,001 |
 | Hibrida dengan KBF pembobotan (rancangan sebelumnya) | 41,4% (38,8%–44,0%) | 84,0% | 94,6% | 0,635 (0,617–0,651) | < 0,001 | < 0,001 |
 
 Persona mahasiswa (0 tahun) (920 persona):
 
 | Konfigurasi | Hit@1 (95% CI) | Hit@3 | Hit@5 | MRR (95% CI) | p McNemar Hit@1 | p Wilcoxon RR |
 |---|---:|---:|---:|---:|---:|---:|
-| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 80,3% (77,6%–82,8%) | 98,3% | 99,5% | 0,889 (0,873–0,903) | acuan | acuan |
+| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 79,6% (76,8%–82,0%) | 98,2% | 99,5% | 0,881 (0,865–0,896) | acuan | acuan |
 | Hibrida dengan kueri tegas (tanpa fuzzy) | 70,1% (67,1%–73,0%) | 93,6% | 98,5% | 0,814 (0,795–0,833) | < 0,001 | < 0,001 |
-| Hibrida dengan KBF pembobotan (rancangan sebelumnya) | 77,0% (74,1%–79,6%) | 97,7% | 99,5% | 0,871 (0,855–0,886) | 0,007 | 0,006 |
+| Hibrida dengan KBF pembobotan (rancangan sebelumnya) | 77,0% (74,1%–79,6%) | 97,7% | 99,5% | 0,871 (0,855–0,886) | 0,045 | 0,220 |
 
 Persona bertanggungan (1400 persona):
 
 | Konfigurasi | Hit@1 (95% CI) | Hit@3 | Hit@5 | MRR (95% CI) | p McNemar Hit@1 | p Wilcoxon RR |
 |---|---:|---:|---:|---:|---:|---:|
-| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 76,2% (73,9%–78,4%) | 97,3% | 99,4% | 0,866 (0,853–0,879) | acuan | acuan |
+| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 77,4% (75,2%–79,5%) | 97,5% | 99,4% | 0,871 (0,858–0,884) | acuan | acuan |
 | Hibrida dengan kueri tegas (tanpa fuzzy) | 72,4% (70,0%–74,6%) | 96,3% | 99,4% | 0,840 (0,825–0,854) | < 0,001 | < 0,001 |
 | Hibrida dengan KBF pembobotan (rancangan sebelumnya) | 68,9% (66,5%–71,3%) | 96,4% | 99,7% | 0,823 (0,809–0,837) | < 0,001 | < 0,001 |
 
@@ -220,11 +220,69 @@ Kepekaan batas himpunan kecocokan minat (a / b / c), persona umum, hibrida bawaa
 
 | a / b / c | Hit@1 | Hit@3 | MRR |
 |---|---:|---:|---:|
-| 0,4 / 0,6 / 0,8 | 74,4% | 97,1% | 0,854 |
-| 0,5 / 0,7 / 0,9 | 75,4% | 97,6% | 0,860 |
-| 0,6 / 0,8 / 1,0 | 79,3% | 98,1% | 0,883 |
+| 0,4 / 0,6 / 0,8 | 77,1% | 97,6% | 0,868 |
+| 0,5 / 0,7 / 0,9 | 78,0% | 97,8% | 0,874 |
+| 0,6 / 0,8 / 1,0 | 82,1% | 98,1% | 0,898 |
 
 Batas yang dipakai aplikasi 0,6 / 0,8 / 1,0. Batas dipilih dari uji ini, jadi selisihnya adalah hasil penyetelan pada simulasi; bandingkan ketiganya dengan KBF pembobotan pada kelompok umum di atas.
+
+### A.11 Contoh perhitungan fuzzy Tahani
+
+Responden contoh yang sama dengan contoh perhitungan di naskah: kode Holland ICA, pengalaman 0,5 tahun, ekspektasi gaji 7 juta, tidak menanggung keluarga, 10 keahlian.
+
+**Langkah 1 — jawaban diterjemahkan menjadi predikat.** Contoh penerjemahan untuk beberapa jawaban:
+
+| Jawaban | Predikat kueri |
+|---|---|
+| Ekspektasi gaji 7 juta | tidak ikut kueri (semua profesi memenuhi) |
+| Ekspektasi gaji 13 juta | Gaji NOT RENDAH |
+| Ekspektasi gaji 20 juta | Gaji TINGGI |
+| Pengalaman 0 tahun | Pengalaman PEMULA |
+| Pengalaman 2 tahun | Pengalaman NOT SENIOR |
+| Pengalaman 5 tahun | tidak ikut kueri (semua profesi memenuhi) |
+| Menanggung keluarga | Stabilitas kerja NOT RENDAH |
+
+Kueri responden contoh: **Kecocokan minat (RIASEC) TINGGI AND Minat bidang kerja TINGGI AND Pengalaman PEMULA**. Ekspektasi gaji 7 juta termasuk RENDAH, sehingga syarat gaji tidak ikut kueri; stabilitas hanya ditanyakan bagi yang menanggung keluarga.
+
+**Langkah 2 — derajat keanggotaan.** Untuk Data Analyst:
+
+- Kecocokan minat (RIASEC) TINGGI: μ = (0,846 − 0,8) / (1 − 0,8) = 0,228
+- Minat bidang kerja TINGGI: 0,942 ≥ 0,75, jadi μ = 1
+- Pengalaman PEMULA: 0 ≤ 0, jadi μ = 1
+
+**Langkah 3 — fire strength (AND = minimum).** min(0,228; 1,000; 1,000) = **0,228**. Predikat penentunya kecocokan minat (RIASEC).
+
+Derajat tiap predikat untuk lima profesi teratas, ditambah satu profesi yang minatnya tinggi tetapi tertahan syarat lain. Dua kolom terakhir adalah skor KBF profesi yang sama bila dihitung dengan kueri tegas (predikat < 0,5 dianggap tidak terpenuhi) dan dengan pembobotan lama:
+
+| Profesi | Minat (korelasi → μ) | Bidang (nilai → μ) | Syarat pengalaman (tahun → μ) | Fire strength | Penentu | KBF tegas | KBF bobot |
+|---|---:|---:|---:|---:|---|---:|---:|
+| Data Analyst | 0,846 → 0,228 | 0,942 → 1,000 | 0 → 1,000 | **0,228** | kecocokan minat (RIASEC) | 0,000 | 0,897 |
+| Data Scientist | 0,985 → 0,925 | 0,853 → 1,000 | 1 → 0,333 | **0,333** | pengalaman | 0,000 | 0,910 |
+| Business Intelligence Developer | 0,846 → 0,228 | 0,929 → 1,000 | 1 → 0,333 | **0,228** | kecocokan minat (RIASEC) | 0,000 | 0,888 |
+| IT Business Analyst | 0,950 → 0,750 | 0,735 → 0,941 | 1 → 0,333 | **0,333** | pengalaman | 0,000 | 0,857 |
+| Database Administrator | 0,857 → 0,284 | 0,625 → 0,500 | 1 → 0,333 | **0,284** | kecocokan minat (RIASEC) | 0,000 | 0,774 |
+| Machine Learning Engineer | 0,985 → 0,925 | 0,694 → 0,778 | 2 → 0,000 | **0,000** | pengalaman | 0,000 | 0,788 |
+
+**Langkah 4 — digabung dengan sisi skill.** Skor akhir = 0,5 × KBF + 0,5 × Skor skill (Skor skill = CBF dan kNN lowongan). Untuk Data Analyst: 0,5 × 0,228 + 0,5 × 0,794 = **0,511**.
+
+| Profesi | KBF fuzzy | Skor skill | Skor akhir fuzzy (peringkat) | Skor akhir tegas (peringkat) | Skor akhir bobot (peringkat) |
+|---|---:|---:|---:|---:|---:|
+| Data Analyst | 0,228 | 0,794 | 0,511 (1) | 0,397 (1) | 0,846 (1) |
+| Data Scientist | 0,333 | 0,374 | 0,354 (2) | 0,187 (3) | 0,642 (3) |
+| Business Intelligence Developer | 0,228 | 0,405 | 0,317 (3) | 0,203 (2) | 0,646 (2) |
+| IT Business Analyst | 0,333 | 0,134 | 0,234 (4) | 0,067 (5) | 0,495 (4) |
+| Database Administrator | 0,284 | 0,114 | 0,199 (5) | 0,057 (6) | 0,444 (8) |
+| Machine Learning Engineer | 0,000 | 0,106 | 0,053 (9) | 0,053 (9) | 0,447 (7) |
+
+Lima teratas responden contoh menurut ketiga metode KBF (sisi skill sama):
+
+| # | Fuzzy Tahani | Kueri tegas | Pembobotan lama |
+|---:|---|---|---|
+| 1 | Data Analyst | Data Analyst | Data Analyst |
+| 2 | Data Scientist | Business Intelligence Developer | Business Intelligence Developer |
+| 3 | Business Intelligence Developer | Data Scientist | Data Scientist |
+| 4 | IT Business Analyst | Digital Marketing Analyst | IT Business Analyst |
+| 5 | Database Administrator | IT Business Analyst | NLP Engineer |
 
 ## C. Uji pada lowongan nyata
 

@@ -188,6 +188,7 @@ def simulasi(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> d
         "kepribadian": uji_kepribadian(kb, n_persona, seed, sigma),
         "fuzzy": uji_fuzzy(kb, n_persona, seed, sigma),
         "contoh": contoh_perhitungan(kb),
+        "contoh_fuzzy": contoh_fuzzy(kb),
     }
 
 
@@ -367,6 +368,52 @@ def contoh_perhitungan(kb: BasisPengetahuan) -> dict:
                      "n_skill_dimiliki": sum(1 for r in kb.skill_profesi(p["id"]) if r["bobot"] > 0 and r["skill_id"] in pr.skill)})
     return {"masukan": {**CONTOH, "skill_nama": [nama[s] for s in CONTOH["skill"]]},
             "n_lolos": len(semua), "n_tersaring": len(tersaring), "teratas": atas}
+
+
+# Jawaban rekaan untuk tabel penerjemahan jawaban -> predikat kueri (A.11).
+CONTOH_TERJEMAHAN = (
+    ("Ekspektasi gaji 7 juta", dict(ekspektasi_gaji=7_000_000), "gaji"),
+    ("Ekspektasi gaji 13 juta", dict(ekspektasi_gaji=13_000_000), "gaji"),
+    ("Ekspektasi gaji 20 juta", dict(ekspektasi_gaji=20_000_000), "gaji"),
+    ("Pengalaman 0 tahun", dict(pengalaman=0), "pengalaman"),
+    ("Pengalaman 2 tahun", dict(pengalaman=2), "pengalaman"),
+    ("Pengalaman 5 tahun", dict(pengalaman=5), "pengalaman"),
+    ("Menanggung keluarga", dict(punya_tanggungan=True), "stabilitas"),
+)
+
+
+def contoh_fuzzy(kb: BasisPengetahuan) -> dict:
+    """Responden contoh (CONTOH) dihitung dengan tiga metode KBF, supaya naskah
+    bisa menunjukkan langkah fuzzy Tahani dengan tangan dan membandingkannya
+    dengan kueri tegas dan pembobotan pada orang yang sama."""
+    pr = ProfilPengguna(**CONTOH)
+    konfig = {"fuzzy": Konfigurasi(), "tegas": Konfigurasi(metode_kbf="tegas"), "bobot": Konfigurasi(metode_kbf="bobot")}
+    hasil = {m: peringkat(pr, kb, k)[0] for m, k in konfig.items()}
+    per_id = {m: {b["profesi_id"]: b for b in baris} for m, baris in hasil.items()}
+    # Lima teratas versi fuzzy, ditambah profesi berminat tertinggi yang tertahan
+    # syarat lain (derajat penentu < 0,5), untuk menunjukkan peran operator minimum.
+    pilih = [b["profesi_id"] for b in hasil["fuzzy"][:5]]
+    tertahan = sorted((b for b in hasil["fuzzy"] if b["profesi_id"] not in pilih
+                       and b["kbf"]["fuzzy"]["penentu"] != "minat"
+                       and b["kbf"]["fuzzy"]["derajat"][b["kbf"]["fuzzy"]["penentu"]] < 0.5),
+                      key=lambda b: -b["kbf"]["fuzzy"]["derajat"]["minat"])
+    pilih += [b["profesi_id"] for b in tertahan[:1]]
+    baris = []
+    for pid in pilih:
+        f, t, w = per_id["fuzzy"][pid], per_id["tegas"][pid], per_id["bobot"][pid]
+        baris.append({"nama": f["nama"], "fuzzy": f["kbf"]["fuzzy"], "kbf": f["kbf"]["skor"],
+                      "kbf_tegas": t["kbf"]["skor"], "kbf_bobot": w["kbf"]["skor"], "bobot": w["kbf"]["bobot"],
+                      "komponen": w["kbf"]["komponen"], "skill": f["skor_skill"],
+                      "skor": {m: per_id[m][pid]["skor"] for m in konfig},
+                      "peringkat": {m: per_id[m][pid]["peringkat"] for m in konfig}})
+    kosong = dict(riasec=CONTOH["riasec"], rank_pendidikan=4, domisili="Jakarta", bersedia_relokasi=True,
+                  ekspektasi_gaji=0, punya_tanggungan=False, skill={}, bidang=None, pengalaman=None)
+    terjemahan = []
+    for label, ubah, kunci in CONTOH_TERJEMAHAN:
+        p = next((p for p in fuzzy.susun_kueri(ProfilPengguna(**(kosong | ubah))) if p.kunci == kunci), None)
+        terjemahan.append({"jawaban": label, "predikat": p.teks() if p else None})
+    return {"kueri": baris[0]["fuzzy"]["kueri"], "baris": baris, "terjemahan": terjemahan,
+            "lima": {m: [b["nama"] for b in hasil[m][:5]] for m in konfig}, "alpha": Konfigurasi().alpha}
 
 
 # ── C. Lowongan nyata ───────────────────────────────────────────────────────
@@ -726,6 +773,83 @@ def tabel_metrik(baris: dict) -> list[str]:
     return out
 
 
+def rumus_derajat(p: "fuzzy.Predikat", x: float) -> str:
+    """Langkah hitung derajat satu predikat, untuk ditulis di naskah."""
+    v = fuzzy.VARIABEL[p.kunci]
+    t = p.tingkat
+    if t == fuzzy.TINGGI:        # bahu kanan b..c
+        lo, hi, naik = v.b, v.c, True
+    elif t == fuzzy.RENDAH:      # bahu kiri a..b
+        lo, hi, naik = v.a, v.b, False
+    else:
+        raise ValueError("contoh hanya memakai himpunan tepi")
+    mu = v.derajat(x)[t]
+    xs = d(x, 0) if float(x).is_integer() else d(x, 3)
+    g = lambda y: f"{y:g}".replace(".", ",")
+    if x <= lo:
+        langkah = f"{xs} ≤ {g(lo)}, jadi μ = {d(0 if naik else 1, 0)}"
+    elif x >= hi:
+        langkah = f"{xs} ≥ {g(hi)}, jadi μ = {d(1 if naik else 0, 0)}"
+    elif naik:
+        langkah = f"μ = ({xs} − {g(lo)}) / ({g(hi)} − {g(lo)}) = {d(mu, 3)}"
+    else:
+        langkah = f"μ = ({g(hi)} − {xs}) / ({g(hi)} − {g(lo)}) = {d(mu, 3)}"
+    if p.negasi:
+        langkah += f"; NOT: 1 − {d(mu, 3)} = {d(1 - mu, 3)}"
+    return langkah
+
+
+def bagian_contoh_fuzzy(cf: dict, masukan: dict) -> list[str]:
+    from app.kuesioner import kode_holland
+    pr = ProfilPengguna(**{k: v for k, v in masukan.items() if k != "skill_nama"})
+    kueri = fuzzy.susun_kueri(pr)
+    b0 = cf["baris"][0]
+    f0 = b0["fuzzy"]
+    kunci = [p.kunci for p in kueri]
+    judul = {"minat": "Minat (korelasi → μ)", "bidang": "Bidang (nilai → μ)", "pengalaman": "Syarat pengalaman (tahun → μ)",
+             "gaji": "Gaji (juta → μ)", "stabilitas": "Stabilitas (indeks → μ)"}
+    kecil = lambda k: fuzzy.VARIABEL[k].nama[0].lower() + fuzzy.VARIABEL[k].nama[1:]
+    angka = lambda k, x: d(x, 0 if k == "pengalaman" and float(x).is_integer() else (1 if k == "gaji" else 3))
+    L = ["### A.11 Contoh perhitungan fuzzy Tahani", "",
+         f"Responden contoh yang sama dengan contoh perhitungan di naskah: kode Holland {kode_holland(pr.riasec)}, "
+         f"pengalaman {d(pr.pengalaman, 1)} tahun, ekspektasi gaji {d(pr.ekspektasi_gaji / 1e6, 0)} juta, "
+         f"{'menanggung' if pr.punya_tanggungan else 'tidak menanggung'} keluarga, {len(pr.skill)} keahlian.", "",
+         "**Langkah 1 — jawaban diterjemahkan menjadi predikat.** Contoh penerjemahan untuk beberapa jawaban:", "",
+         "| Jawaban | Predikat kueri |", "|---|---|",
+         *[f"| {t['jawaban']} | {t['predikat'] or 'tidak ikut kueri (semua profesi memenuhi)'} |" for t in cf["terjemahan"]], "",
+         f"Kueri responden contoh: **{' AND '.join(cf['kueri'])}**. Ekspektasi gaji "
+         f"{d(pr.ekspektasi_gaji / 1e6, 0)} juta termasuk RENDAH, sehingga syarat gaji tidak ikut kueri; "
+         "stabilitas hanya ditanyakan bagi yang menanggung keluarga.", "",
+         f"**Langkah 2 — derajat keanggotaan.** Untuk {b0['nama']}:", "",
+         *[f"- {p.teks()}: {rumus_derajat(p, f0['nilai'][p.kunci])}" for p in kueri if p.kunci in f0["nilai"]], "",
+         f"**Langkah 3 — fire strength (AND = minimum).** "
+         f"min({'; '.join(d(f0['derajat'][k], 3) for k in kunci if k in f0['derajat'])}) = **{d(b0['kbf'], 3)}**. "
+         f"Predikat penentunya {kecil(f0['penentu'])}.", "",
+         "Derajat tiap predikat untuk lima profesi teratas, ditambah satu profesi yang minatnya tinggi tetapi tertahan "
+         "syarat lain. Dua kolom terakhir adalah skor KBF profesi yang sama bila dihitung dengan kueri tegas "
+         "(predikat < 0,5 dianggap tidak terpenuhi) dan dengan pembobotan lama:", "",
+         "| Profesi | " + " | ".join(judul[k] for k in kunci) + " | Fire strength | Penentu | KBF tegas | KBF bobot |",
+         "|---|" + "---:|" * len(kunci) + "---:|---|---:|---:|"]
+    for b in cf["baris"]:
+        f = b["fuzzy"]
+        sel = [f"{angka(k, f['nilai'][k])} → {d(f['derajat'][k], 3)}" if k in f["derajat"] else "–" for k in kunci]
+        L.append(f"| {b['nama']} | " + " | ".join(sel) + f" | **{d(b['kbf'], 3)}** | "
+                 f"{kecil(f['penentu'])} | {d(b['kbf_tegas'], 3)} | {d(b['kbf_bobot'], 3)} |")
+    a = cf["alpha"]
+    L += ["", f"**Langkah 4 — digabung dengan sisi skill.** Skor akhir = {d(a, 1)} × KBF + {d(1 - a, 1)} × Skor skill "
+          f"(Skor skill = CBF dan kNN lowongan). Untuk {b0['nama']}: {d(a, 1)} × {d(b0['kbf'], 3)} + "
+          f"{d(1 - a, 1)} × {d(b0['skill'], 3)} = **{d(b0['skor']['fuzzy'], 3)}**.", "",
+          "| Profesi | KBF fuzzy | Skor skill | Skor akhir fuzzy (peringkat) | Skor akhir tegas (peringkat) | Skor akhir bobot (peringkat) |",
+          "|---|---:|---:|---:|---:|---:|",
+          *[f"| {b['nama']} | {d(b['kbf'], 3)} | {d(b['skill'], 3)} | "
+            + " | ".join(f"{d(b['skor'][m], 3)} ({b['peringkat'][m]})" for m in ("fuzzy", "tegas", "bobot")) + " |"
+            for b in cf["baris"]], "",
+          "Lima teratas responden contoh menurut ketiga metode KBF (sisi skill sama):", "",
+          "| # | Fuzzy Tahani | Kueri tegas | Pembobotan lama |", "|---:|---|---|---|",
+          *[f"| {i + 1} | {cf['lima']['fuzzy'][i]} | {cf['lima']['tegas'][i]} | {cf['lima']['bobot'][i]} |" for i in range(5)], ""]
+    return L
+
+
 def tabel_ci(baris: dict, k_uji: int = 1) -> list[str]:
     """Metrik dengan CI 95% dan p-value uji berpasangan terhadap acuan (kalau ada)."""
     out = [f"| Konfigurasi | Hit@1 (95% CI) | Hit@3 | Hit@5 | MRR (95% CI) | p McNemar Hit@{k_uji} | p Wilcoxon RR |",
@@ -776,8 +900,10 @@ def bagian_lanjut(sim: dict, low: dict | None) -> list[str]:
     L += ["### A.10 Fuzzy query Tahani pada KBF", "",
           "Skor KBF bawaan adalah fire strength kueri fuzzy model Tahani (app/fuzzy.py): jawaban pengguna "
           "diterjemahkan menjadi kueri linguistik, misalnya *kecocokan minat TINGGI AND minat bidang TINGGI AND "
-          "gaji (SEDANG OR TINGGI) AND pengalaman PEMULA*, tiap predikat diberi derajat keanggotaan 0–1, lalu "
-          "AND = minimum. Himpunan fuzzy (RENDAH / SEDANG / TINGGI; bahu kiri, segitiga, bahu kanan):", "",
+          "gaji NOT RENDAH AND pengalaman PEMULA*, tiap predikat diberi derajat keanggotaan 0–1 (NOT = 1 − derajat), "
+          "lalu AND = minimum. Syarat \"tingkat X atau lebih\" ditulis sebagai NOT terhadap himpunan di bawahnya, "
+          "karena OR (maksimum) dua himpunan yang tumpang-tindih turun ke 0,5 di titik temunya. "
+          "Himpunan fuzzy (RENDAH / SEDANG / TINGGI; bahu kiri, segitiga, bahu kanan):", "",
           "| Variabel | Satuan | a | b | c |", "|---|---|---:|---:|---:|",
           *[f"| {h['nama']} ({' / '.join(h['label'])}) | {h['satuan']} | {d(h['titik'][0], 2)} | {d(h['titik'][1], 2)} | {d(h['titik'][2], 2)} |"
             for h in fz["himpunan"].values()], "",
@@ -791,6 +917,7 @@ def bagian_lanjut(sim: dict, low: dict | None) -> list[str]:
           *[f"| {k} | {pct(m['hit@1'])} | {pct(m['hit@3'])} | {d(m['mrr'], 3)} |" for k, m in fz["kepekaan_minat"].items()], "",
           "Batas yang dipakai aplikasi 0,6 / 0,8 / 1,0. Batas dipilih dari uji ini, jadi selisihnya adalah hasil "
           "penyetelan pada simulasi; bandingkan ketiganya dengan KBF pembobotan pada kelompok umum di atas.", ""]
+    L += bagian_contoh_fuzzy(sim["contoh_fuzzy"], sim["contoh"]["masukan"])
     L += ["## C. Uji pada lowongan nyata", ""]
     if low is None:
         L += ["Berkas lowongan mentah tidak ditemukan; bagian ini dilewati.", ""]
