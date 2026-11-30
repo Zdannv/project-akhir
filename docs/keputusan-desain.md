@@ -196,11 +196,13 @@ jawaban yang terkumpul sebagai bukti awal reliabilitas.
 tetapi bobotnya 0. Skill itu tampil di analisis kesenjangan, tetapi tidak
 menyumbang ke skor CBF.
 
-**Pita kecocokan** (≥ 75% sangat cocok, ≥ 60% cocok, ≥ 45% cukup cocok, di
-bawahnya kurang cocok) hanya cara menyajikan skor di antarmuka. Ambangnya
-ditetapkan penulis, bukan hasil kalibrasi, dan mesin maupun evaluasi tidak
-memakainya. Labelnya sengaja menggambarkan kecocokan, bukan anjuran: profesi
-peringkat satu tetap rekomendasi terbaik walau skornya rendah.
+**Pita kecocokan** (≥ 71% sangat cocok, ≥ 50% cocok, ≥ 25% cukup cocok, di
+bawahnya kurang cocok) hanya cara menyajikan skor di antarmuka; mesin tidak
+memakainya. Sejak 30 November 2026 ambangnya diturunkan dari linguistic hedge
+Zadeh dan diperiksa dengan data (lihat "Label skor dari hedge Zadeh" di bagian
+fuzzy di bawah); sebelumnya 75 / 60 / 45%, ditetapkan penulis. Labelnya sengaja
+menggambarkan kecocokan, bukan anjuran: profesi peringkat satu tetap
+rekomendasi terbaik walau skornya rendah.
 
 **Skor absolut cenderung rendah.** Skor akhir jarang melewati 60–70% karena
 tiga hal yang bekerja bersamaan: (a) Iachan memberi nilai sangat rendah kalau
@@ -454,6 +456,9 @@ derajatnya tinggi, bukan nol.
 4. Fire strength = AND = minimum seluruh derajat. Inilah Skor_KBF. Predikat
    dengan derajat terkecil disebut *penentu* dan ditampilkan ke pengguna sebagai
    alasan ("syarat yang paling menahan kecocokan profilmu").
+5. Profesi dengan fire strength sama diurutkan dengan **leximin** (Dubois,
+   Fargier & Prade, 1996): derajat terkecil kedua, lalu ketiga, dan seterusnya.
+   Leximin tidak pernah membalik urutan fire strength; ia hanya memecah seri.
 
 Penyaring mutlak pendidikan tetap tegas, karena syarat ijazah adalah aturan dan
 bukan preferensi. CBF, kNN lowongan, dan rumus hibrida tidak berubah.
@@ -472,40 +477,122 @@ dipenuhi semua profesi tidak ikut kueri. NOT adalah operator baku model Tahani
 (komplemen), jadi metodenya tidak berubah. Contoh perhitungan lengkap ada di
 hasil-evaluasi.md A.11.
 
-**Hasil (simulasi, hasil-evaluasi.md A.10; setelah koreksi NOT).** Pada keempat
-kelompok persona, hibrida dengan fuzzy Tahani lebih baik daripada kueri tegas yang
-sama dan daripada pembobotan lama:
+**Koreksi 30 November 2026: kebocoran gaji di persona simulasi, dan pemecah seri
+leximin.** Versi sebelumnya melaporkan *KBF saja* fuzzy 60,6% jauh di bawah KBF
+saja pembobotan 74,5%. Dua sebab ditemukan:
+
+1. *Persona membocorkan profesi asalnya.* Ekspektasi gaji persona disalin persis
+   dari gaji minimum profesi asal di basis data. Komponen finansial pembobotan
+   mencocokkan angka itu dengan angka di basis data, sehingga bisa membedakan,
+   misalnya, Mobile Developer Android (gaji minimum 5,5 juta) dari iOS (6 juta)
+   hanya karena persona iOS "kebetulan" mengisi tepat 6 juta. Orang sungguhan
+   tidak mengetik gaji minimum sebuah profesi di basis data. Itulah persis kritik
+   dosen terhadap rancangan lama: sekadar mencocokkan isian dengan basis data.
+   Sekarang ekspektasi persona diambil acak di antara gaji minimum dan gaji tengah
+   profesi asal, dibulatkan ke kelipatan Rp500 ribu. Rancangan lama tetap diuji
+   sebagai pembanding.
+2. *Seri diputus sembarang.* AND = minimum hanya melihat satu predikat, dan
+   beberapa profesi memang punya profil minat O*NET dan bidang yang identik
+   (Backend dan Fullstack Developer, Android dan iOS, Computer Vision dan NLP
+   Engineer, IT Project Manager dan Scrum Master). Pada 25,4% persona umum (seed
+   42) profesi asal seri di puncak dengan profesi lain, lalu seri itu diputus
+   menurut kode profesi. Sekarang diputus dengan leximin (langkah 5 di atas).
+
+Hasil KBF saja (α = 1,0; hasil-evaluasi.md A.10, Hit@1):
+
+| Kelompok | Fuzzy Tahani | Pembobotan lama | p McNemar |
+|---|---:|---:|---:|
+| Umum | 66,1% | 65,0% | 0,48 |
+| Pemula (2–4 keahlian) | 64,6% | 63,8% | 0,61 |
+| Mahasiswa (0 tahun) | 64,6% | 63,7% | 0,62 |
+| Bertanggungan | 67,3% | 63,1% | 0,004 |
+| Umum, persona lama (gaji bocor) | 61,5% | 75,0% | < 0,001 |
+
+Tanpa kebocoran, KBF fuzzy sama baiknya atau lebih baik daripada pembobotan pada
+keempat kelompok; selisihnya bermakna hanya pada persona bertanggungan.
+Keunggulan pembobotan sebelumnya (75,0%) hanya muncul bila isian gaji sama persis
+dengan angka di basis data. Profesi yang profil minat dan bidangnya identik tetap
+tidak bisa dibedakan oleh KBF mana pun; itu tugas sisi skill.
+
+**Hasil hibrida (simulasi, hasil-evaluasi.md A.10, Hit@1).** Pada keempat kelompok
+persona, hibrida dengan fuzzy Tahani lebih baik daripada kueri tegas yang sama dan
+daripada pembobotan lama, semuanya p ≤ 0,001 (McNemar):
 
 | Kelompok | Fuzzy Tahani | Kueri tegas | Pembobotan lama |
 |---|---:|---:|---:|
-| Umum | 82,1% | 75,9% | 72,1% |
-| Pemula (2–4 keahlian) | 67,9% | 62,8% | 41,4% |
-| Mahasiswa (0 tahun) | 79,6% | 70,1% | 77,0% (p = 0,045) |
-| Bertanggungan | 77,4% | 72,4% | 68,9% |
+| Umum | 81,6% | 76,6% | 71,0% |
+| Pemula (2–4 keahlian) | 69,4% | 66,5% | 42,4% |
+| Mahasiswa (0 tahun) | 82,0% | 69,5% | 75,3% |
+| Bertanggungan | 79,1% | 73,7% | 69,6% |
 
-Angka di atas adalah Hit@1. Semua selisih lain p < 0,001 (McNemar). Pada
-mahasiswa, selisih dengan pembobotan tipis: McNemar Hit@1 p = 0,045, Wilcoxon
-peringkat p = 0,22 (tidak bermakna).
-
-Sebelum koreksi NOT angkanya 79,3% / 61,4% / 80,3% / 76,2%, dan pada pemula
-fuzzy belum lebih baik daripada kueri tegas (p = 0,18). Kenaikan terbesar ada
-pada persona pemula (+6,5 poin); pada mahasiswa turun 0,7 poin.
+Riwayat: setelah koreksi NOT (26 November, persona lama) angkanya 82,1% / 67,9% /
+79,6% / 77,4%; selisih fuzzy dengan pembobotan pada mahasiswa waktu itu tipis
+(p = 0,045). Sebelum koreksi NOT: 79,3% / 61,4% / 80,3% / 76,2%.
 
 **Yang perlu dijelaskan jujur.**
 
-- *KBF saja* dengan fuzzy (60,6%) lebih rendah daripada KBF saja dengan pembobotan
-  (74,5%). Operator minimum hanya melihat satu predikat terlemah, sehingga banyak
-  profesi mendapat fire strength yang sama. Keunggulan fuzzy baru terlihat setelah
-  digabung dengan skill di hibrida, yaitu konfigurasi yang dipakai aplikasi.
+- Selisih KBF saja fuzzy dengan pembobotan kecil dan, kecuali pada persona
+  bertanggungan, tidak bermakna. Keunggulan yang jelas ada di hibrida, yaitu
+  konfigurasi yang dipakai aplikasi: KBF fuzzy memberi derajat rendah pada profesi
+  yang melanggar salah satu syarat, sehingga sisi skill memilih di antara profesi
+  yang memang sesuai preferensi.
 - Batas himpunan kecocokan minat (0,6 / 0,8 / 1,0) dipilih dari uji kepekaan pada
   simulasi.
+- Konfigurasi proposal (Iachan, α = 0,6, dengan kepribadian) di A.1 masih sedikit
+  di atas hibrida bawaan (86,4% vs 83,9%, p = 0,07). Kepribadian persona
+  dibangkitkan dari profil ideal profesinya sendiri, jadi simulasi menguntungkan
+  kepribadian (lihat hasil-evaluasi.md A.9).
 - Uji lowongan nyata (bagian C) hanya mengukur sisi skill (α = 0), karena lowongan
   tidak memuat minat. Bagian itu tidak berubah oleh metode KBF.
+
+**Label skor dari hedge Zadeh (30 November 2026).** Ambang label di antarmuka
+sebelumnya 75 / 60 / 45%, ditetapkan penulis tanpa dasar. Sekarang skor akhir
+dibaca sebagai derajat keanggotaan profesi pada himpunan fuzzy COCOK, dan label
+diturunkan dengan linguistic hedge Zadeh (1972) pada titik silang 0,5, titik yang
+sama dengan potongan α pembanding kueri tegas:
+
+| Label | Hedge | Syarat | Ambang skor |
+|---|---|---|---:|
+| Sangat Cocok | konsentrasi (*very*) | COCOK² ≥ 0,5 | 0,71 |
+| Cocok | – | COCOK ≥ 0,5 | 0,50 |
+| Cukup Cocok | dilatasi (*more or less*) | √COCOK ≥ 0,5 | 0,25 |
+| Kurang Cocok | – | selebihnya | – |
+
+Skor akhir adalah rata-rata berbobot fire strength dan skor skill; rata-rata
+berbobot termasuk operator agregasi rata-rata dalam teori himpunan fuzzy, jadi
+hasilnya tetap di 0–1 dan bisa dibaca sebagai derajat keanggotaan.
+
+Pemeriksaan dengan data (hasil-evaluasi.md A.12, 25.600 kartu lima teratas dari
+5.120 persona):
+
+- Label berurutan sesuai artinya. Porsi kartu yang profesinya memang profesi
+  asal persona: Sangat Cocok 89,3%, Cocok 51,0%, Cukup Cocok 14,8%, Kurang Cocok
+  1,2%. Porsi yang bidangnya tepat: 99,7% / 95,8% / 65,2% / 15,4%.
+- Tidak ada profesi peringkat satu yang berlabel Kurang Cocok. Dengan ambang lama
+  15,9% profesi peringkat satu berlabel Kurang Cocok, dan 71% seluruh kartu.
+- Kalibrasi isotonik, yang menurunkan ambang dari data tanpa teori hedge, memberi
+  0,68 (95% CI 0,64–0,69) untuk "peluang profesinya tepat ≥ 66%" dan 0,50
+  (0,48–0,51) untuk "≥ 33%"; arti peluang mengikuti skala IPCC AR6. Ambang
+  Cocok sama persis; ambang Sangat Cocok sedikit lebih ketat daripada yang
+  dibutuhkan data, jadi label itu tidak berlebihan.
+- Untuk Cukup Cocok data memberi 0,34, sedangkan hedge 0,25. Label ini dibaca
+  "bidangnya cenderung pas, profesinya belum tentu".
+
+Persona hanya punya satu profesi asal, jadi porsi "tepat" adalah batas bawah.
+Validasi pada orang sungguhan memakai penilaian relevansi responden (B.4b).
 
 **Rujukan.** Tahani, V. (1977). A conceptual framework for fuzzy query processing:
 A step toward very intelligent database systems. *Information Processing &
 Management*, 13(5), 289–303. Kusumadewi, S., & Purnomo, H. (2010). *Aplikasi Logika
-Fuzzy untuk Pendukung Keputusan* (ed. 2). Graha Ilmu.
+Fuzzy untuk Pendukung Keputusan* (ed. 2). Graha Ilmu. Dubois, D., Fargier, H., &
+Prade, H. (1996). Refinements of the maximin approach to decision-making in a fuzzy
+environment. *Fuzzy Sets and Systems*, 81(1), 103–122. Zadeh, L. A. (1972). A
+fuzzy-set-theoretic interpretation of linguistic hedges. *Journal of Cybernetics*,
+2(3), 4–34. Silva Filho, T., Song, H., Perello-Nieto, M., Santos-Rodriguez, R.,
+Kull, M., & Flach, P. (2023). Classifier calibration: A survey on how to assess and
+improve predicted class probabilities. *Machine Learning*, 112(9), 3211–3260.
+IPCC (2023). *Climate Change 2023: Synthesis Report, Summary for Policymakers*
+(skala peluang terkalibrasi).
 
 **Yang dihapus.** Uji coba LLM sebagai *re-ranker* (Groq) dan pilot *fine-tuning*
 transformer (`ml/`) tidak dipakai dan sudah dihapus dari repositori. Riwayatnya ada

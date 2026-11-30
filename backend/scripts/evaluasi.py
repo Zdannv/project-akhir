@@ -68,7 +68,8 @@ def jepit(x: float) -> float:
 def persona(p: dict, kb: BasisPengetahuan, acak: random.Random,
             sigma: float, semua_skill: list[str], n_derau: int = 2,
             peluang: tuple[float, float] = (0.75, 0.35), n_skill: int | None = None,
-            pengalaman: float | None = None, tanggungan: bool | None = None) -> ProfilPengguna:
+            pengalaman: float | None = None, tanggungan: bool | None = None,
+            gaji_persis: bool = False) -> ProfilPengguna:
     """Satu orang rekaan yang 'cocok' dengan profesi p, dengan derau.
 
     Minat dan kepribadian: profil profesi + derau Gauss. Kepribadian tidak lagi
@@ -83,6 +84,15 @@ def persona(p: dict, kb: BasisPengetahuan, acak: random.Random,
       n_skill     pemula: hanya sekian skill profesi (wajib didahulukan)
       pengalaman  tahun pengalaman tetap, misalnya 0 untuk mahasiswa
       tanggungan  memaksa ada/tidaknya tanggungan keluarga
+      gaji_persis rancangan simulasi lama: ekspektasi gaji = gaji minimum
+                  profesi asal persis (lihat di bawah)
+
+    Ekspektasi gaji diambil acak di antara gaji minimum dan gaji tengah
+    profesi asal, dibulatkan ke kelipatan Rp500 ribu seperti angka yang
+    diketik orang. Rancangan lama menyalin gaji minimum profesi asal apa
+    adanya; angka itu membocorkan profesi asal, dan metode yang mencocokkan
+    angka masukan dengan angka di basis data (KBF pembobotan) diuntungkan
+    olehnya. Rancangan lama tetap diuji di A.10 sebagai pembanding.
     """
     riasec = {t: jepit((p["riasec"][t] - 1) / 6 + acak.gauss(0, sigma)) for t in RIASEC}
     big5 = {d: jepit(p["big5_ideal"][d] + acak.gauss(0, sigma)) for d in BIG5}
@@ -105,12 +115,13 @@ def persona(p: dict, kb: BasisPengetahuan, acak: random.Random,
     bidang = {b["kode"]: jepit(p["bidang"].get(b["kode"], 0.2) + acak.gauss(0, 2 * sigma)) for b in kb.bidang}
     if pengalaman is None:
         pengalaman = p["pengalaman_min_tahun"] + acak.choice((0, 0.5, 1.5))
+    ekspektasi = round(acak.uniform(p["gaji_min"], p["gaji_median"]) / 500_000) * 500_000
     return ProfilPengguna(
         bidang=bidang, pengalaman=pengalaman,
         riasec=riasec, big5=big5,
         rank_pendidikan=max(p["pendidikan_min_rank"], 4),
         domisili="Jakarta", bersedia_relokasi=True,
-        ekspektasi_gaji=p["gaji_min"],
+        ekspektasi_gaji=p["gaji_min"] if gaji_persis else ekspektasi,
         punya_tanggungan=acak.random() < 0.3 if tanggungan is None else tanggungan,
         skill=skill,
     )
@@ -187,6 +198,7 @@ def simulasi(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> d
         "tanggungan": uji_tanggungan(kb, n_persona, seed, sigma),
         "kepribadian": uji_kepribadian(kb, n_persona, seed, sigma),
         "fuzzy": uji_fuzzy(kb, n_persona, seed, sigma),
+        "label": uji_label(kb, n_persona, seed, sigma),
         "contoh": contoh_perhitungan(kb),
         "contoh_fuzzy": contoh_fuzzy(kb),
     }
@@ -300,6 +312,12 @@ def uji_tanggungan(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float
 NAMA_KUERI_TEGAS = "Hibrida dengan kueri tegas (tanpa fuzzy)"
 
 
+PERSONA_LAMA = "umum, rancangan lama (ekspektasi gaji = gaji minimum profesi asal persis)"
+NAMA_KBF_FUZZY = "KBF saja (fuzzy Tahani, α = 1,0)"
+NAMA_KBF_SAJA_BOBOT = "KBF saja (pembobotan, α = 1,0)"
+KONFIG_KBF_SAJA = {NAMA_KBF_FUZZY: Konfigurasi(alpha=1.0), NAMA_KBF_SAJA_BOBOT: Konfigurasi(alpha=1.0, metode_kbf="bobot")}
+
+
 def uji_fuzzy(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> dict:
     """Fuzzy query Tahani dibandingkan dengan (a) kueri tegas yang sama tetapi
     tiap syarat hanya 0/1, dan (b) pembobotan komponen (rancangan sebelumnya),
@@ -315,11 +333,16 @@ def uji_fuzzy(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> 
                                 for p in awal for _ in range(n_persona)],
         "bertanggungan": [(p["id"], persona(p, kb, acak, sigma, semua_skill, tanggungan=True))
                           for p in kb.profesi for _ in range(n_persona)],
+        PERSONA_LAMA: [(p["id"], persona(p, kb, acak, sigma, semua_skill, gaji_persis=True))
+                       for p in kb.profesi for _ in range(n_persona)],
     }
     konfig = {NAMA_BAWAAN: Konfigurasi(), NAMA_KUERI_TEGAS: Konfigurasi(metode_kbf="tegas"),
               NAMA_KBF_BOBOT: Konfigurasi(metode_kbf="bobot")}
     hasil = {nama: {"n": len(k), "hasil": ringkas(posisi_semua(k, kb, konfig), acuan=NAMA_BAWAAN)}
              for nama, k in kelompok.items()}
+    # KBF saja: fuzzy dan pembobotan dibandingkan langsung, tanpa sisi skill.
+    kbf_saja = {nama: {"n": len(k), "hasil": ringkas(posisi_semua(k, kb, KONFIG_KBF_SAJA), acuan=NAMA_KBF_FUZZY)}
+                for nama, k in kelompok.items()}
     asli = fuzzy.MINAT
     kepekaan = {}
     try:
@@ -329,9 +352,122 @@ def uji_fuzzy(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> 
                 [posisi_profesi(pr, pid, kb, Konfigurasi()) for pid, pr in kelompok["umum"]])
     finally:
         fuzzy.MINAT = fuzzy.VARIABEL["minat"] = asli
-    return {"kelompok": hasil, "kepekaan_minat": kepekaan,
+    return {"kelompok": hasil, "kbf_saja": kbf_saja, "kepekaan_minat": kepekaan,
             "himpunan": {k: {"nama": v.nama, "satuan": v.satuan, "titik": (v.a, v.b, v.c), "label": v.label}
                          for k, v in fuzzy.VARIABEL.items()}}
+
+
+# ── Validasi label skor ─────────────────────────────────────────────────────
+AMBANG_LAMA = (("Sangat Cocok", 0.75), ("Cocok", 0.60), ("Cukup Cocok", 0.45), ("Kurang Cocok", 0.0))
+# Arti peluang tiap label untuk kalibrasi isotonik, memakai skala peluang IPCC AR6
+# (2023): "likely" >= 66%, "about as likely as not" >= 33%.
+KRITERIA_LABEL = (("Sangat Cocok", "tepat", 0.66, "peluang profesinya tepat ≥ 66%"),
+                  ("Cocok", "tepat", 0.33, "peluang profesinya tepat ≥ 33%"),
+                  ("Cukup Cocok", "sebidang", 0.66, "peluang bidangnya tepat ≥ 66%"))
+
+
+def _isotonik(titik: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Regresi isotonik (pool adjacent violators) pada (skor, 0/1) yang sudah
+    diurutkan menurut skor. Hasil: (skor awal blok, peluang blok), tidak turun."""
+    blok: list[list[float]] = []   # [jumlah, banyak, skor awal]
+    for x, y in titik:
+        blok.append([y, 1, x])
+        while len(blok) > 1 and blok[-2][0] / blok[-2][1] > blok[-1][0] / blok[-1][1]:
+            jml, n, _ = blok.pop()
+            blok[-1][0] += jml
+            blok[-1][1] += n
+    return [(b[2], b[0] / b[1]) for b in blok]
+
+
+def _ambang_isotonik(kartu: list[dict], kunci: str, target: float) -> float | None:
+    """Skor terkecil yang peluang terkalibrasinya mencapai target."""
+    for x, peluang in _isotonik(sorted((k["skor"], float(k[kunci])) for k in kartu)):
+        if peluang >= target:
+            return x
+    return None
+
+
+def uji_label(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float, ulang: int = 300) -> dict:
+    """Apakah label skor bermakna? Lima kartu teratas tiap persona (empat kelompok
+    A.10) diberi label, lalu dihitung porsi kartu yang profesinya memang profesi
+    asal persona ("tepat") dan yang bidang utamanya sama ("sebidang"). Ambang
+    juga diturunkan langsung dari data dengan kalibrasi isotonik, sebagai
+    pemeriksaan silang terhadap ambang hedge Zadeh."""
+    semua_skill = [s["id"] for s in kb.skill]
+    acak = random.Random(seed + 9)
+    awal = [p for p in kb.profesi if p["pengalaman_min_tahun"] <= 1]
+    persona_ = ([(p["id"], persona(p, kb, acak, sigma, semua_skill)) for p in kb.profesi for _ in range(n_persona)]
+                + [(p["id"], persona(p, kb, acak, sigma, semua_skill, n_skill=acak.choice((2, 3, 4))))
+                   for p in kb.profesi for _ in range(n_persona)]
+                + [(p["id"], persona(p, kb, acak, sigma, semua_skill, pengalaman=0)) for p in awal for _ in range(n_persona)]
+                + [(p["id"], persona(p, kb, acak, sigma, semua_skill, tanggungan=True))
+                   for p in kb.profesi for _ in range(n_persona)])
+    utama = {p["id"]: max(p["bidang"], key=p["bidang"].get) for p in kb.profesi}
+    per_persona = []
+    for pid, pr in persona_:
+        atas = peringkat(pr, kb, Konfigurasi())[0][:5]
+        per_persona.append([{"skor": b["skor"], "tepat": b["profesi_id"] == pid, "peringkat": b["peringkat"],
+                             "sebidang": utama[b["profesi_id"]] == utama[pid]} for b in atas])
+    kartu = [k for ks in per_persona for k in ks]
+    n_atas = len(per_persona)
+
+    def ringkas_label(ambang: tuple) -> dict:
+        out = {}
+        for nama, _ in ambang:
+            x = [k for k in kartu if fuzzy.label_skor(k["skor"], ambang) == nama]
+            out[nama] = {"kartu": len(x) / len(kartu), "peringkat1": sum(k["peringkat"] == 1 for k in x) / n_atas,
+                         "tepat": sum(k["tepat"] for k in x) / len(x) if x else None,
+                         "sebidang": sum(k["sebidang"] for k in x) / len(x) if x else None}
+        return out
+
+    rng = random.Random(seed)
+    kalibrasi = {}
+    for nama, kunci, target, arti in KRITERIA_LABEL:
+        boot = []
+        for _ in range(ulang):
+            contoh = [k for ks in (rng.choice(per_persona) for _ in per_persona) for k in ks]
+            a = _ambang_isotonik(contoh, kunci, target)
+            if a is not None:
+                boot.append(a)
+        boot.sort()
+        kalibrasi[nama] = {"arti": arti, "ambang": _ambang_isotonik(kartu, kunci, target),
+                           "ci": (boot[int(0.025 * len(boot))], boot[int(0.975 * len(boot)) - 1]),
+                           "hedge": dict(fuzzy.LABEL_SKOR)[nama]}
+    keandalan = []
+    for i in range(10):
+        x = [k for k in kartu if i / 10 <= k["skor"] < (i + 1) / 10 or (i == 9 and k["skor"] == 1.0)]
+        if x:
+            keandalan.append({"rentang": (i / 10, (i + 1) / 10), "n": len(x),
+                              "tepat": sum(k["tepat"] for k in x) / len(x),
+                              "sebidang": sum(k["sebidang"] for k in x) / len(x)})
+    return {"n_persona": n_atas, "n_kartu": len(kartu), "lama": ringkas_label(AMBANG_LAMA),
+            "baru": ringkas_label(fuzzy.LABEL_SKOR), "kalibrasi": kalibrasi, "keandalan": keandalan}
+
+
+def bagian_label(lb: dict) -> list[str]:
+    L = ["### A.12 Validasi label skor", "",
+         "Label di antarmuka membaca skor akhir sebagai derajat keanggotaan profesi pada himpunan fuzzy COCOK, "
+         "dengan linguistic hedge Zadeh dan titik silang 0,5: **Sangat Cocok** bila COCOK² ≥ 0,5 (skor ≥ 0,71), "
+         "**Cocok** bila COCOK ≥ 0,5, **Cukup Cocok** bila √COCOK ≥ 0,5 (skor ≥ 0,25), selebihnya **Kurang Cocok**. "
+         f"Diuji pada lima kartu teratas {lb['n_persona']} persona (empat kelompok A.10, {lb['n_kartu']} kartu). "
+         "*Tepat* = profesi kartu adalah profesi asal persona; *sebidang* = bidang utamanya sama. Karena tiap persona "
+         "hanya punya satu profesi asal, porsi *tepat* adalah batas bawah relevansi.", ""]
+    for judul, kunci in (("Ambang sebelumnya (0,75 / 0,60 / 0,45)", "lama"), ("Ambang hedge Zadeh (0,71 / 0,50 / 0,25), dipakai aplikasi", "baru")):
+        L += [f"{judul}:", "", "| Label | Porsi kartu | Peringkat 1 berlabel ini | Tepat | Sebidang |",
+              "|---|---:|---:|---:|---:|"]
+        for nama, v in lb[kunci].items():
+            L.append(f"| {nama} | {pct(v['kartu'])} | {pct(v['peringkat1'])} | "
+                     f"{pct(v['tepat']) if v['tepat'] is not None else '–'} | {pct(v['sebidang']) if v['sebidang'] is not None else '–'} |")
+        L.append("")
+    L += ["Pemeriksaan silang: ambang yang diturunkan langsung dari data dengan kalibrasi isotonik (tanpa teori hedge), "
+          "selang kepercayaan 95% dari bootstrap per persona. Arti peluang mengikuti skala IPCC AR6 (2023).", "",
+          "| Label | Arti | Ambang dari data (95% CI) | Ambang hedge |", "|---|---|---:|---:|"]
+    for nama, v in lb["kalibrasi"].items():
+        L.append(f"| {nama} | {v['arti']} | {d(v['ambang'], 2)} ({d(v['ci'][0], 2)}–{d(v['ci'][1], 2)}) | {d(v['hedge'], 2)} |")
+    L += ["", "Keandalan per rentang skor:", "", "| Skor | n kartu | Tepat | Sebidang |", "|---|---:|---:|---:|",
+          *[f"| {d(r['rentang'][0], 1)}–{d(r['rentang'][1], 1)} | {r['n']} | {pct(r['tepat'])} | {pct(r['sebidang'])} |"
+            for r in lb["keandalan"]], ""]
+    return L
 
 
 # ── Contoh perhitungan untuk naskah ─────────────────────────────────────────
@@ -348,7 +484,6 @@ CONTOH = dict(
     pengalaman=0.5, rank_pendidikan=4, domisili="Surabaya", bersedia_relokasi=True,
     ekspektasi_gaji=7_000_000, punya_tanggungan=False,
 )
-LABEL = (("Sangat Cocok", 0.75), ("Cocok", 0.60), ("Cukup Cocok", 0.45), ("Kurang Cocok", 0.0))
 
 
 def contoh_perhitungan(kb: BasisPengetahuan) -> dict:
@@ -359,7 +494,7 @@ def contoh_perhitungan(kb: BasisPengetahuan) -> dict:
     for b in semua[:5]:
         p = kb.cari_profesi(b["profesi_id"])
         atas.append({"nama": b["nama"], "kbf": b["kbf"]["skor"], "cbf": b["cbf"]["skor"], "skor": b["skor"],
-                     "label": next(n for n, batas in LABEL if b["skor"] >= batas),
+                     "label": fuzzy.label_skor(b["skor"]),
                      "komponen": b["kbf"]["komponen"], "fuzzy": b["kbf"].get("fuzzy"),
                      "kosinus": b["cbf"]["kosinus"], "cakupan": b["cbf"]["cakupan"],
                      "gaji_min": p["gaji_min"], "gaji_maks": p["gaji_maks"],
@@ -912,12 +1047,27 @@ def bagian_lanjut(sim: dict, low: dict | None) -> list[str]:
           f"{NAMA_KBF_BOBOT}** adalah jumlah berbobot komponen. Uji McNemar pada Hit@1 terhadap hibrida bawaan.", ""]
     for nama, v in fz["kelompok"].items():
         L += [f"Persona {nama} ({v['n']} persona):", "", *tabel_ci(v["hasil"], 1), ""]
+    L += ["**KBF saja (α = 1,0): fuzzy Tahani dibandingkan langsung dengan pembobotan**, tanpa sisi skill. "
+          "Uji berpasangan pada persona yang sama; p < 0,05 berarti selisihnya bermakna.", "",
+          "| Kelompok persona | n | Hit@1 fuzzy | Hit@1 pembobotan | p McNemar | MRR fuzzy | MRR pembobotan | p Wilcoxon |",
+          "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for nama, v in fz["kbf_saja"].items():
+        f, b = v["hasil"][NAMA_KBF_FUZZY], v["hasil"][NAMA_KBF_SAJA_BOBOT]
+        L.append(f"| {nama} | {v['n']} | {pct(f['hit@1'])} | {pct(b['hit@1'])} | {p_teks(b['uji']['mcnemar']['p'])} | "
+                 f"{d(f['mrr'], 3)} | {d(b['mrr'], 3)} | {p_teks(b['uji']['wilcoxon']['p'])} |")
+    L += ["", "Profesi yang serinya diputus: fire strength sama diurutkan dengan leximin (derajat terkecil kedua, "
+          "ketiga, dan seterusnya; Dubois, Fargier & Prade, 1996). Baris rancangan lama menunjukkan dari mana "
+          "keunggulan pembobotan sebelumnya berasal: ekspektasi gaji persona disalin dari gaji minimum profesi "
+          "asalnya, dan pembobotan mencocokkan angka itu dengan angka di basis data. Beberapa profesi punya profil "
+          "minat O*NET dan bidang yang identik (misalnya Backend dan Fullstack Developer), sehingga sisi KBF "
+          "memang tidak bisa membedakannya; itu tugas sisi skill.", ""]
     L += ["Kepekaan batas himpunan kecocokan minat (a / b / c), persona umum, hibrida bawaan:", "",
           "| a / b / c | Hit@1 | Hit@3 | MRR |", "|---|---:|---:|---:|",
           *[f"| {k} | {pct(m['hit@1'])} | {pct(m['hit@3'])} | {d(m['mrr'], 3)} |" for k, m in fz["kepekaan_minat"].items()], "",
           "Batas yang dipakai aplikasi 0,6 / 0,8 / 1,0. Batas dipilih dari uji ini, jadi selisihnya adalah hasil "
           "penyetelan pada simulasi; bandingkan ketiganya dengan KBF pembobotan pada kelompok umum di atas.", ""]
     L += bagian_contoh_fuzzy(sim["contoh_fuzzy"], sim["contoh"]["masukan"])
+    L += bagian_label(sim["label"])
     L += ["## C. Uji pada lowongan nyata", ""]
     if low is None:
         L += ["Berkas lowongan mentah tidak ditemukan; bagian ini dilewati.", ""]

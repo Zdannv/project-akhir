@@ -292,16 +292,22 @@ export const kirimSus = (id: string, jawaban: number[], penjelasan: number[]) =>
   minta<{ skor: number }>(`/rekomendasi/${id}/sus`, { method: 'POST', body: JSON.stringify({ jawaban, penjelasan }) })
 
 /**
- * Pita kecocokan. Hanya cara menyajikan skor; tidak dipakai mesin maupun evaluasi.
+ * Pita kecocokan. Hanya cara menyajikan skor; tidak dipakai mesin.
  *
  * Labelnya menggambarkan tingkat kecocokan, bukan anjuran: profesi peringkat
- * satu tetap rekomendasi terbaik untuk orang itu walaupun skornya di bawah 60%,
+ * satu tetap rekomendasi terbaik untuk orang itu walaupun skornya rendah,
  * jadi menyebutnya "kurang direkomendasikan" saling bertentangan.
+ *
+ * Ambangnya linguistic hedge Zadeh pada himpunan fuzzy COCOK, dengan titik
+ * silang 0,5 (backend/app/fuzzy.py, LABEL_SKOR):
+ *   Sangat Cocok  skor^2   >= 0,5  ->  skor >= 0,71
+ *   Cocok         skor     >= 0,5
+ *   Cukup Cocok   skor^0,5 >= 0,5  ->  skor >= 0,25
  */
 export function pita(skor: number): { label: string; nada: 'hijau' | 'biru' | 'kuning' | 'abu' } {
-  if (skor >= 0.75) return { label: 'Sangat Cocok', nada: 'hijau' }
-  if (skor >= 0.6) return { label: 'Cocok', nada: 'biru' }
-  if (skor >= 0.45) return { label: 'Cukup Cocok', nada: 'kuning' }
+  if (skor >= Math.SQRT1_2) return { label: 'Sangat Cocok', nada: 'hijau' }
+  if (skor >= 0.5) return { label: 'Cocok', nada: 'biru' }
+  if (skor >= 0.25) return { label: 'Cukup Cocok', nada: 'kuning' }
   return { label: 'Kurang Cocok', nada: 'abu' }
 }
 

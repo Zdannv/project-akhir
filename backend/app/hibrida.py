@@ -123,8 +123,10 @@ def peringkat(profil: ProfilPengguna, kb: BasisPengetahuan,
         else:
             b["skor"] = round(hybrid, 4)
         baris.append(b)
-    # Seri diputus dengan skor KBF, lalu id, supaya urutannya deterministik.
-    baris.sort(key=lambda b: (-b["skor"], -b["kbf"]["skor"], b["profesi_id"]))
+    # Seri diputus dengan skor KBF, lalu leximin derajat predikat fuzzy
+    # (fuzzy.leximin; kosong untuk metode bobot), lalu id supaya deterministik.
+    baris.sort(key=lambda b: (-b["skor"], -b["kbf"]["skor"],
+                              [-x for x in b["kbf"].get("fuzzy", {}).get("leximin", [])], b["profesi_id"]))
     for i, b in enumerate(baris, start=1):
         b["peringkat"] = i
     return baris, tersaring

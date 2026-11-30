@@ -49,8 +49,8 @@ def test_posisi_jaccard_mengutamakan_himpunan_paling_mirip(kb):
 
 
 def test_relevansi_per_label():
-    responden = [{"hasil": {"rekomendasi": [{"profesi_id": "A", "skor": 0.8}, {"profesi_id": "B", "skor": 0.5},
-                                            {"profesi_id": "C", "skor": 0.3}]},
+    responden = [{"hasil": {"rekomendasi": [{"profesi_id": "A", "skor": 0.8}, {"profesi_id": "B", "skor": 0.4},
+                                            {"profesi_id": "C", "skor": 0.1}]},
                   "umpan_balik": {"A": 1, "B": 0}}]
     hasil = relevansi_per_label(responden)
     assert hasil["Sangat Cocok"] == (1.0, 1)

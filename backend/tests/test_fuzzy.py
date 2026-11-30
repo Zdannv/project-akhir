@@ -108,3 +108,24 @@ def test_hibrida_memakai_fuzzy():
     assert all("bobot" in b["kbf"] for b in lama)
     with pytest.raises(ValueError):
         Konfigurasi(metode_kbf="acak")
+
+
+def test_leximin_memecah_seri_tanpa_membalik_fire_strength():
+    assert fuzzy.leximin({"minat": 0.6, "bidang": 1.0, "pengalaman": 0.8}) == [0.6, 0.8, 1.0]
+    # KBF saja: profesi berurutan menurut fire strength; yang seri menurut leximin.
+    p = profil(bidang={"WEB": 1.0, "DATA": 0.75, "MOBILE": 0.75}, pengalaman=0)
+    baris = peringkat(p, KB, Konfigurasi(alpha=1.0))[0]
+    for a, b in zip(baris, baris[1:]):
+        assert a["kbf"]["skor"] >= b["kbf"]["skor"]
+        if a["kbf"]["skor"] == b["kbf"]["skor"]:
+            assert a["kbf"]["fuzzy"]["leximin"] >= b["kbf"]["fuzzy"]["leximin"]
+    assert any(a["kbf"]["skor"] == b["kbf"]["skor"] and a["kbf"]["fuzzy"]["leximin"] > b["kbf"]["fuzzy"]["leximin"]
+               for a, b in zip(baris, baris[1:]))
+
+
+def test_label_dari_hedge_zadeh():
+    # SANGAT = COCOK^2 >= 0,5; CUKUP = COCOK^0,5 >= 0,5; titik silang 0,5.
+    batas = dict(fuzzy.LABEL_SKOR)
+    assert batas["Sangat Cocok"] ** 2 == pytest.approx(0.5) and batas["Cukup Cocok"] ** 0.5 == pytest.approx(0.5)
+    assert [fuzzy.label_skor(x) for x in (0.72, 0.70, 0.5, 0.49, 0.25, 0.24)] == [
+        "Sangat Cocok", "Cocok", "Cocok", "Cukup Cocok", "Cukup Cocok", "Kurang Cocok"]

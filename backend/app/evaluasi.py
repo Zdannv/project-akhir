@@ -10,6 +10,7 @@ from __future__ import annotations
 import statistics
 from collections import Counter
 
+from . import fuzzy
 from . import kuesioner as q
 from . import penyimpanan as db
 from . import statistik as st
@@ -192,9 +193,9 @@ def cronbach_alpha(butir: list[list[int]]) -> float | None:
 
 MIN_RELIABILITAS = 10  # di bawah ini koefisien reliabilitas tidak bermakna dan tidak dilaporkan
 
-# Batas label skor di antarmuka (frontend/src/api.ts). Relevansi per kelompok
-# label dari penilaian responden menunjukkan apakah batas itu masuk akal.
-LABEL_SKOR = (("Sangat Cocok", 0.75), ("Cocok", 0.60), ("Cukup Cocok", 0.45), ("Kurang Cocok", 0.0))
+# Batas label skor (fuzzy.LABEL_SKOR, sama dengan frontend/src/api.ts). Relevansi
+# per kelompok label dari penilaian responden menunjukkan apakah batas itu masuk akal.
+LABEL_SKOR = fuzzy.LABEL_SKOR
 
 
 def relevansi_per_label(responden: list[dict]) -> dict:
@@ -203,7 +204,7 @@ def relevansi_per_label(responden: list[dict]) -> dict:
     for r in responden:
         for b in r["hasil"]["rekomendasi"]:
             if b["profesi_id"] in r["umpan_balik"]:
-                nama = next(n for n, batas in LABEL_SKOR if b["skor"] >= batas)
+                nama = fuzzy.label_skor(b["skor"])
                 kelompok[nama].append(r["umpan_balik"][b["profesi_id"]])
     return {n: ((sum(v) / len(v), len(v)) if v else None) for n, v in kelompok.items()}
 

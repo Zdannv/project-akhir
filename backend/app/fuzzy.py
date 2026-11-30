@@ -18,7 +18,8 @@ lalu dijawab dengan model Tahani (Tahani, 1977; Kusumadewi & Purnomo, 2010):
   2. Derajat keanggotaan tiap predikat untuk tiap profesi. NOT = 1 - derajat.
   3. Fire strength = AND seluruh predikat = minimum (t-norm Zadeh).
   4. Profesi diurutkan menurut fire strength; inilah skor KBF (0 - 1) yang
-     kemudian digabung dengan CBF dan kNN di hibrida.py.
+     kemudian digabung dengan CBF dan kNN di hibrida.py. Profesi dengan fire
+     strength sama diurutkan dengan leximin (lihat fungsi `leximin`).
 
 Syarat "tingkat X atau lebih" ditulis sebagai NOT terhadap himpunan di bawahnya,
 bukan OR himpunan-himpunannya. Ketiga himpunan saling tumpang-tindih dan jumlah
@@ -203,6 +204,21 @@ def atribut(profil, profesi: dict, minat: float, bidang: float | None) -> dict[s
     }
 
 
+def leximin(derajat: dict[str, float]) -> list[float]:
+    """Derajat semua predikat, diurutkan dari yang terkecil.
+
+    AND = minimum hanya melihat satu predikat, sehingga banyak profesi seri:
+    dua profesi yang sama-sama tertahan di derajat minat 0,6 dianggap setara,
+    walaupun yang satu memenuhi syarat lain sepenuhnya dan yang lain nyaris
+    tidak. Urutan leximin (Dubois, Fargier & Prade, 1996) membandingkan
+    daftar ini secara leksikografis: derajat terkecil dulu (= fire strength),
+    kalau sama derajat terkecil kedua, dan seterusnya. Karena elemen pertamanya
+    fire strength itu sendiri, leximin tidak pernah membalik urutan fire
+    strength; ia hanya memecah seri. Skor KBF tetap fire strength.
+    """
+    return sorted(round(v, 4) for v in derajat.values())
+
+
 def fire_strength(kueri: list[Predikat], nilai: dict[str, float | None], tegas: bool = False) -> dict:
     """Derajat tiap predikat dan fire strength (AND = minimum).
 
@@ -218,7 +234,27 @@ def fire_strength(kueri: list[Predikat], nilai: dict[str, float | None], tegas: 
         # Predikat dengan derajat terkecil: yang paling menahan skor profesi ini.
         "penentu": min(derajat, key=derajat.get) if derajat else None,
         "derajat": {k: round(v, 4) for k, v in derajat.items()},
+        "leximin": leximin(derajat),
         "nilai": {k: round(nilai[k], 4) for k in derajat},
         "syarat": {p.kunci: p.syarat() for p in kueri if p.kunci in derajat},
         "kueri": [p.teks() for p in kueri if p.kunci in derajat],
     }
+
+
+# ── Label kecocokan ─────────────────────────────────────────────────────────
+# Skor akhir dibaca sebagai derajat keanggotaan profesi pada himpunan fuzzy
+# COCOK. Label diturunkan dengan linguistic hedge Zadeh (1972): sebuah label
+# berlaku kalau derajat himpunan ber-hedge-nya mencapai titik silang 0,5,
+# titik yang sama dengan potongan alfa pembanding kueri tegas.
+#
+#   SANGAT cocok  konsentrasi  COCOK^2     >= 0,5  ->  skor >= akar(0,5) = 0,71
+#   cocok                      COCOK       >= 0,5  ->  skor >= 0,50
+#   CUKUP cocok   dilatasi     COCOK^(1/2) >= 0,5  ->  skor >= 0,25
+#
+# Kesesuaian ambang ini dengan data diperiksa di docs/hasil-evaluasi.md A.12.
+# frontend/src/api.ts (pita) memakai ambang yang sama.
+LABEL_SKOR = (("Sangat Cocok", 0.5 ** 0.5), ("Cocok", 0.5), ("Cukup Cocok", 0.25), ("Kurang Cocok", 0.0))
+
+
+def label_skor(skor: float, ambang: tuple = LABEL_SKOR) -> str:
+    return next(n for n, batas in ambang if skor >= batas)
