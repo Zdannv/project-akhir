@@ -537,13 +537,40 @@ Riwayat: setelah koreksi NOT (26 November, persona lama) angkanya 82,1% / 67,9% 
   yang melanggar salah satu syarat, sehingga sisi skill memilih di antara profesi
   yang memang sesuai preferensi.
 - Batas himpunan kecocokan minat (0,6 / 0,8 / 1,0) dipilih dari uji kepekaan pada
-  simulasi.
+  simulasi. Pilihan itu diperiksa pada persona dari seed lain yang tidak dipakai
+  untuk memilih, dan urutannya sama: 83,1% (0,6 / 0,8 / 1,0), 81,4% (0,5 / 0,7 / 0,9),
+  80,6% (0,4 / 0,6 / 0,8).
 - Konfigurasi proposal (Iachan, α = 0,6, dengan kepribadian) di A.1 masih sedikit
   di atas hibrida bawaan (86,4% vs 83,9%, p = 0,07). Kepribadian persona
   dibangkitkan dari profil ideal profesinya sendiri, jadi simulasi menguntungkan
   kepribadian (lihat hasil-evaluasi.md A.9).
 - Uji lowongan nyata (bagian C) hanya mengukur sisi skill (α = 0), karena lowongan
   tidak memuat minat. Bagian itu tidak berubah oleh metode KBF.
+
+**Persona semi-nyata (1 Desember 2026, hasil-evaluasi.md A.13).** Persona simulasi
+mengambil keahlian dari daftar skill profesi di basis pengetahuan, sehingga sisi skill
+hampir pasti benar dan "CBF saja" tampak lebih tinggi daripada hibrida (92,7% vs
+83,9% di A.1). Untuk menutup celah ini, 700 persona (20 per profesi) diberi keahlian
+dari satu lowongan nyata berlabel profesi (Djinni dan LinkedIn 2023), sedangkan minat,
+bidang, pengalaman, dan gaji tetap dibangkitkan. kNN lowongan memakai indeks dari
+lipatan lain (validasi silang 5-lipat), sehingga lowongan uji tidak pernah menjadi
+tetangganya sendiri. Hasil Hit@1:
+
+| Konfigurasi | Hit@1 |
+|---|---:|
+| Hibrida fuzzy Tahani (bawaan) | 79,4% |
+| Hibrida kueri tegas | 73,0% |
+| KBF saja, fuzzy | 67,7% |
+| KBF saja, pembobotan | 63,9% |
+| Hibrida pembobotan lama | 63,7% |
+| Sisi skill saja (CBF + kNN lowongan) | 55,4% |
+| CBF saja | 43,7% |
+
+Dengan keahlian dari data nyata, hibrida mengungguli tiap komponennya dan semua
+pembanding (p < 0,001). Keunggulan CBF saja di A.1 hanyalah akibat persona yang
+dibangkitkan dari basis pengetahuan. Sisi minat persona semi-nyata tetap dibangkitkan
+dari profil profesi, karena belum ada data nyata yang memuat minat dan profesi aktual
+sekaligus; celah itu hanya bisa ditutup dengan data responden (bagian B).
 
 **Label skor dari hedge Zadeh (30 November 2026).** Ambang label di antarmuka
 sebelumnya 75 / 60 / 45%, ditetapkan penulis tanpa dasar. Sekarang skor akhir

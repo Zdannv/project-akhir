@@ -199,6 +199,7 @@ def simulasi(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> d
         "kepribadian": uji_kepribadian(kb, n_persona, seed, sigma),
         "fuzzy": uji_fuzzy(kb, n_persona, seed, sigma),
         "label": uji_label(kb, n_persona, seed, sigma),
+        "semi_nyata": uji_semi_nyata(kb, 20, seed, sigma),
         "contoh": contoh_perhitungan(kb),
         "contoh_fuzzy": contoh_fuzzy(kb),
     }
@@ -345,11 +346,16 @@ def uji_fuzzy(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> 
                 for nama, k in kelompok.items()}
     asli = fuzzy.MINAT
     kepekaan = {}
+    # Seed independen: batas dipilih pada kelompok umum di atas, lalu diperiksa
+    # pada persona yang tidak dipakai untuk memilih.
+    acak_lain = random.Random(seed + 50)
+    umum_lain = [(p["id"], persona(p, kb, acak_lain, sigma, semua_skill)) for p in kb.profesi for _ in range(n_persona)]
     try:
         for abc in ((0.4, 0.6, 0.8), (0.5, 0.7, 0.9), (0.6, 0.8, 1.0)):
             fuzzy.MINAT = fuzzy.VARIABEL["minat"] = replace(asli, a=abc[0], b=abc[1], c=abc[2])
-            kepekaan[" / ".join(d(x, 1) for x in abc)] = metrik(
-                [posisi_profesi(pr, pid, kb, Konfigurasi()) for pid, pr in kelompok["umum"]])
+            kepekaan[" / ".join(d(x, 1) for x in abc)] = {
+                "pilih": metrik([posisi_profesi(pr, pid, kb, Konfigurasi()) for pid, pr in kelompok["umum"]]),
+                "uji": metrik([posisi_profesi(pr, pid, kb, Konfigurasi()) for pid, pr in umum_lain])}
     finally:
         fuzzy.MINAT = fuzzy.VARIABEL["minat"] = asli
     return {"kelompok": hasil, "kbf_saja": kbf_saja, "kepekaan_minat": kepekaan,
@@ -468,6 +474,66 @@ def bagian_label(lb: dict) -> list[str]:
           *[f"| {d(r['rentang'][0], 1)}–{d(r['rentang'][1], 1)} | {r['n']} | {pct(r['tepat'])} | {pct(r['sebidang'])} |"
             for r in lb["keandalan"]], ""]
     return L
+
+
+# ── Persona semi-nyata: keahlian dari lowongan nyata ───────────────────────
+NAMA_SISI_SKILL = "Sisi skill saja: CBF + kNN lowongan (α = 0,0)"
+NAMA_CBF_SAJA = "CBF saja (α = 0,0, tanpa kNN lowongan)"
+KONFIG_SEMI = {NAMA_BAWAAN: Konfigurasi(), NAMA_KUERI_TEGAS: Konfigurasi(metode_kbf="tegas"),
+               NAMA_KBF_BOBOT: Konfigurasi(metode_kbf="bobot"), NAMA_KBF_FUZZY: Konfigurasi(alpha=1.0),
+               NAMA_KBF_SAJA_BOBOT: Konfigurasi(alpha=1.0, metode_kbf="bobot"),
+               NAMA_SISI_SKILL: Konfigurasi(alpha=0.0), NAMA_CBF_SAJA: Konfigurasi(alpha=0.0, beta_lowongan=0.0)}
+
+
+def uji_semi_nyata(kb: BasisPengetahuan, n_per_profesi: int, seed: int, sigma: float, lipatan: int = 5) -> dict | None:
+    """Persona yang keahliannya diambil dari satu lowongan nyata (data/kb/kasus_lowongan.json,
+    Djinni dan LinkedIn 2023), bukan dari daftar skill profesi di basis pengetahuan. Minat,
+    minat bidang, pengalaman, dan gaji tetap dibangkitkan seperti persona biasa (belum ada
+    data nyata yang memuat semuanya). Komponen kNN lowongan memakai indeks dari lipatan LAIN
+    (validasi silang 5-lipat berstrata), sehingga lowongan uji tidak pernah menjadi
+    tetangganya sendiri."""
+    if not BERKAS_KASUS_LOWONGAN.exists():
+        return None
+    semua = kasus_dari_berkas(json.loads(BERKAS_KASUS_LOWONGAN.read_text(encoding="utf-8")))
+    lip = _lipatan([c.profesi_id for c in semua], lipatan, seed)
+    indeks = [IndeksKasus([c for c, l in zip(semua, lip) if l != f]) for f in range(lipatan)]
+    acak = random.Random(seed + 13)
+    semua_skill = [s["id"] for s in kb.skill]
+    per_profesi: dict[str, list[int]] = {}
+    for i, c in enumerate(semua):
+        per_profesi.setdefault(c.profesi_id, []).append(i)
+    pilih = []
+    for pid in sorted(per_profesi):
+        idx = per_profesi[pid][:]
+        acak.shuffle(idx)
+        pilih += idx[:n_per_profesi]
+    kasus = []
+    for i in pilih:
+        c = semua[i]
+        pr = replace(persona(kb.cari_profesi(c.profesi_id), kb, acak, sigma, semua_skill), skill=dict(c.skill))
+        kasus.append((c.profesi_id, pr, indeks[lip[i]]))
+    posisi = {}
+    for nama, k in KONFIG_SEMI.items():
+        posisi[nama] = []
+        for pid, pr, idx in kasus:
+            urut, _ = peringkat(pr, kb, k, lowongan=idx)
+            posisi[nama].append(next((b["peringkat"] for b in urut if b["profesi_id"] == pid), None))
+    return {"n": len(kasus), "n_profesi": len(per_profesi), "n_skill_median": statistics.median(len(pr.skill) for _, pr, _ in kasus),
+            "hasil": ringkas(posisi, acuan=NAMA_BAWAAN)}
+
+
+def bagian_semi_nyata(sn: dict | None) -> list[str]:
+    L = ["### A.13 Persona semi-nyata: keahlian dari lowongan nyata", ""]
+    if sn is None:
+        return L + ["Berkas kasus lowongan belum dibangun; bagian ini dilewati.", ""]
+    return L + [
+        f"Persona pada A.1–A.12 mengambil keahlian dari daftar skill profesi di basis pengetahuan, sehingga sisi skill "
+        f"hampir pasti benar (CBF saja di atas 90%). Di sini keahlian tiap persona diambil dari **satu lowongan nyata** "
+        f"berlabel profesi (Djinni dan LinkedIn 2023; {sn['n']} persona, {sn['n_profesi']} profesi, median "
+        f"{d(sn['n_skill_median'], 0)} keahlian), sedangkan minat, minat bidang, pengalaman, dan gaji tetap dibangkitkan "
+        "seperti persona biasa. kNN lowongan memakai indeks dari lipatan lain (validasi silang 5-lipat), jadi lowongan uji "
+        "tidak menjadi tetangganya sendiri. Uji berpasangan terhadap hibrida bawaan.", "",
+        *tabel_ci(sn["hasil"], 1), ""]
 
 
 # ── Contoh perhitungan untuk naskah ─────────────────────────────────────────
@@ -1043,7 +1109,8 @@ def bagian_lanjut(sim: dict, low: dict | None) -> list[str]:
           *[f"| {h['nama']} ({' / '.join(h['label'])}) | {h['satuan']} | {d(h['titik'][0], 2)} | {d(h['titik'][1], 2)} | {d(h['titik'][2], 2)} |"
             for h in fz["himpunan"].values()], "",
           f"Pembanding: **{NAMA_KUERI_TEGAS}** memakai kueri yang sama, tetapi tiap syarat hanya terpenuhi atau "
-          "tidak (potongan α = 0,5), seperti kueri basis data biasa; **"
+          "tidak (potongan α = 0,5), seperti kueri basis data biasa, dengan pemecah seri yang sama (leximin pada "
+          "derajat 0/1, yaitu banyaknya syarat yang terpenuhi); **"
           f"{NAMA_KBF_BOBOT}** adalah jumlah berbobot komponen. Uji McNemar pada Hit@1 terhadap hibrida bawaan.", ""]
     for nama, v in fz["kelompok"].items():
         L += [f"Persona {nama} ({v['n']} persona):", "", *tabel_ci(v["hasil"], 1), ""]
@@ -1061,13 +1128,17 @@ def bagian_lanjut(sim: dict, low: dict | None) -> list[str]:
           "asalnya, dan pembobotan mencocokkan angka itu dengan angka di basis data. Beberapa profesi punya profil "
           "minat O*NET dan bidang yang identik (misalnya Backend dan Fullstack Developer), sehingga sisi KBF "
           "memang tidak bisa membedakannya; itu tugas sisi skill.", ""]
-    L += ["Kepekaan batas himpunan kecocokan minat (a / b / c), persona umum, hibrida bawaan:", "",
-          "| a / b / c | Hit@1 | Hit@3 | MRR |", "|---|---:|---:|---:|",
-          *[f"| {k} | {pct(m['hit@1'])} | {pct(m['hit@3'])} | {d(m['mrr'], 3)} |" for k, m in fz["kepekaan_minat"].items()], "",
-          "Batas yang dipakai aplikasi 0,6 / 0,8 / 1,0. Batas dipilih dari uji ini, jadi selisihnya adalah hasil "
-          "penyetelan pada simulasi; bandingkan ketiganya dengan KBF pembobotan pada kelompok umum di atas.", ""]
+    L += ["Kepekaan batas himpunan kecocokan minat (a / b / c), persona umum, hibrida bawaan. Batas dipilih pada "
+          "persona penyetelan (kelompok umum di atas), lalu diperiksa pada persona dari seed lain yang tidak dipakai "
+          "untuk memilih:", "",
+          "| a / b / c | Hit@1 penyetelan | MRR penyetelan | Hit@1 seed lain | MRR seed lain |", "|---|---:|---:|---:|---:|",
+          *[f"| {k} | {pct(m['pilih']['hit@1'])} | {d(m['pilih']['mrr'], 3)} | {pct(m['uji']['hit@1'])} | {d(m['uji']['mrr'], 3)} |"
+            for k, m in fz["kepekaan_minat"].items()], "",
+          "Batas yang dipakai aplikasi 0,6 / 0,8 / 1,0. Urutan ketiga pilihan pada seed lain menunjukkan apakah "
+          "pilihan itu bertahan di luar data penyetelan.", ""]
     L += bagian_contoh_fuzzy(sim["contoh_fuzzy"], sim["contoh"]["masukan"])
     L += bagian_label(sim["label"])
+    L += bagian_semi_nyata(sim["semi_nyata"])
     L += ["## C. Uji pada lowongan nyata", ""]
     if low is None:
         L += ["Berkas lowongan mentah tidak ditemukan; bagian ini dilewati.", ""]

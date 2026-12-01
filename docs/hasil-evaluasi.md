@@ -182,7 +182,7 @@ Skor KBF bawaan adalah fire strength kueri fuzzy model Tahani (app/fuzzy.py): ja
 | Pengalaman (PEMULA / MENENGAH / SENIOR) | tahun | 0,00 | 1,50 | 3,00 |
 | Stabilitas kerja (RENDAH / SEDANG / TINGGI) | 0 - 1 | 0,60 | 0,75 | 0,90 |
 
-Pembanding: **Hibrida dengan kueri tegas (tanpa fuzzy)** memakai kueri yang sama, tetapi tiap syarat hanya terpenuhi atau tidak (potongan α = 0,5), seperti kueri basis data biasa; **Hibrida dengan KBF pembobotan (rancangan sebelumnya)** adalah jumlah berbobot komponen. Uji McNemar pada Hit@1 terhadap hibrida bawaan.
+Pembanding: **Hibrida dengan kueri tegas (tanpa fuzzy)** memakai kueri yang sama, tetapi tiap syarat hanya terpenuhi atau tidak (potongan α = 0,5), seperti kueri basis data biasa, dengan pemecah seri yang sama (leximin pada derajat 0/1, yaitu banyaknya syarat yang terpenuhi); **Hibrida dengan KBF pembobotan (rancangan sebelumnya)** adalah jumlah berbobot komponen. Uji McNemar pada Hit@1 terhadap hibrida bawaan.
 
 Persona umum (1400 persona):
 
@@ -236,15 +236,15 @@ Persona umum, rancangan lama (ekspektasi gaji = gaji minimum profesi asal persis
 
 Profesi yang serinya diputus: fire strength sama diurutkan dengan leximin (derajat terkecil kedua, ketiga, dan seterusnya; Dubois, Fargier & Prade, 1996). Baris rancangan lama menunjukkan dari mana keunggulan pembobotan sebelumnya berasal: ekspektasi gaji persona disalin dari gaji minimum profesi asalnya, dan pembobotan mencocokkan angka itu dengan angka di basis data. Beberapa profesi punya profil minat O*NET dan bidang yang identik (misalnya Backend dan Fullstack Developer), sehingga sisi KBF memang tidak bisa membedakannya; itu tugas sisi skill.
 
-Kepekaan batas himpunan kecocokan minat (a / b / c), persona umum, hibrida bawaan:
+Kepekaan batas himpunan kecocokan minat (a / b / c), persona umum, hibrida bawaan. Batas dipilih pada persona penyetelan (kelompok umum di atas), lalu diperiksa pada persona dari seed lain yang tidak dipakai untuk memilih:
 
-| a / b / c | Hit@1 | Hit@3 | MRR |
-|---|---:|---:|---:|
-| 0,4 / 0,6 / 0,8 | 79,6% | 97,6% | 0,883 |
-| 0,5 / 0,7 / 0,9 | 80,7% | 97,6% | 0,889 |
-| 0,6 / 0,8 / 1,0 | 81,6% | 98,1% | 0,896 |
+| a / b / c | Hit@1 penyetelan | MRR penyetelan | Hit@1 seed lain | MRR seed lain |
+|---|---:|---:|---:|---:|
+| 0,4 / 0,6 / 0,8 | 79,6% | 0,883 | 80,6% | 0,890 |
+| 0,5 / 0,7 / 0,9 | 80,7% | 0,889 | 81,4% | 0,895 |
+| 0,6 / 0,8 / 1,0 | 81,6% | 0,896 | 83,1% | 0,905 |
 
-Batas yang dipakai aplikasi 0,6 / 0,8 / 1,0. Batas dipilih dari uji ini, jadi selisihnya adalah hasil penyetelan pada simulasi; bandingkan ketiganya dengan KBF pembobotan pada kelompok umum di atas.
+Batas yang dipakai aplikasi 0,6 / 0,8 / 1,0. Urutan ketiga pilihan pada seed lain menunjukkan apakah pilihan itu bertahan di luar data penyetelan.
 
 ### A.11 Contoh perhitungan fuzzy Tahani
 
@@ -348,6 +348,20 @@ Keandalan per rentang skor:
 | 0,7–0,8 | 1419 | 85,9% | 99,5% |
 | 0,8–0,9 | 500 | 97,0% | 100,0% |
 | 0,9–1,0 | 2 | 100,0% | 100,0% |
+
+### A.13 Persona semi-nyata: keahlian dari lowongan nyata
+
+Persona pada A.1–A.12 mengambil keahlian dari daftar skill profesi di basis pengetahuan, sehingga sisi skill hampir pasti benar (CBF saja di atas 90%). Di sini keahlian tiap persona diambil dari **satu lowongan nyata** berlabel profesi (Djinni dan LinkedIn 2023; 700 persona, 35 profesi, median 6 keahlian), sedangkan minat, minat bidang, pengalaman, dan gaji tetap dibangkitkan seperti persona biasa. kNN lowongan memakai indeks dari lipatan lain (validasi silang 5-lipat), jadi lowongan uji tidak menjadi tetangganya sendiri. Uji berpasangan terhadap hibrida bawaan.
+
+| Konfigurasi | Hit@1 (95% CI) | Hit@3 | Hit@5 | MRR (95% CI) | p McNemar Hit@1 | p Wilcoxon RR |
+|---|---:|---:|---:|---:|---:|---:|
+| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 79,4% (76,3%–82,3%) | 97,1% | 98,4% | 0,880 (0,861–0,897) | acuan | acuan |
+| Hibrida dengan kueri tegas (tanpa fuzzy) | 73,0% (69,6%–76,2%) | 94,0% | 98,3% | 0,840 (0,819–0,861) | < 0,001 | < 0,001 |
+| Hibrida dengan KBF pembobotan (rancangan sebelumnya) | 63,7% (60,1%–67,2%) | 90,1% | 97,6% | 0,778 (0,755–0,800) | < 0,001 | < 0,001 |
+| KBF saja (fuzzy Tahani, α = 1,0) | 67,7% (64,2%–71,1%) | 93,6% | 98,0% | 0,806 (0,784–0,827) | < 0,001 | < 0,001 |
+| KBF saja (pembobotan, α = 1,0) | 63,9% (60,2%–67,3%) | 94,3% | 99,1% | 0,781 (0,759–0,803) | < 0,001 | < 0,001 |
+| Sisi skill saja: CBF + kNN lowongan (α = 0,0) | 55,4% (51,7%–59,1%) | 78,6% | 87,7% | 0,693 (0,666–0,719) | < 0,001 | < 0,001 |
+| CBF saja (α = 0,0, tanpa kNN lowongan) | 43,7% (40,1%–47,4%) | 71,3% | 82,7% | 0,603 (0,577–0,631) | < 0,001 | < 0,001 |
 
 ## C. Uji pada lowongan nyata
 
