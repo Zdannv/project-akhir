@@ -100,6 +100,15 @@ def test_kepribadian_tidak_dipakai_skema_bawaan():
     assert "big5" in skor_kbf(profil(big5=dict.fromkeys("OCEAN", 0.5)), p, skema="dengan_kepribadian", metode="bobot")["bobot"]
 
 
+def test_stabilitas_tidak_mengubah_skor_bawaan():
+    p = KB.cari_profesi("C033")  # Blockchain Developer, stabilitas rendah
+    pr = profil(bidang={"WEB": 1.0}, punya_tanggungan=True)
+    bawaan, tanpa = skor_kbf(pr, p), skor_kbf(profil(bidang={"WEB": 1.0}), p)
+    assert bawaan["skor"] == tanpa["skor"] and "stabilitas" not in bawaan["fuzzy"]["derajat"]
+    # Pembanding rancangan sebelumnya: predikat NOT RENDAH menahan skornya ke 0.
+    assert skor_kbf(pr, p, skema="dengan_stabilitas")["fuzzy"]["derajat"]["stabilitas"] == 0
+
+
 def test_stabilitas_hanya_untuk_yang_punya_tanggungan():
     p = KB.cari_profesi("C033")  # Blockchain Developer, stabilitas rendah
     b5 = dict(O=0.8, C=0.8, E=0.3, A=0.4, N=0.4)  # skema proposal masih memakai kepribadian

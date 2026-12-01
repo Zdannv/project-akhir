@@ -75,9 +75,9 @@ pada 13 Oktober 2026 karena dua kelemahan yang terlihat saat uji coba.
   penyaring mutlak: profesi itu tetap tampil, dengan catatan "tujuan jangka
   menengah".
 
-Bobot KBF sekarang (punya tanggungan / tanpa): RIASEC 0,30 / 0,35 · minat
-bidang 0,30 / 0,35 · kesiapan 0,15 / 0,20 · finansial 0,10 / 0,10 ·
-stabilitas 0,15 / 0. Kepribadian sudah dihapus (lihat di bawah).
+Bobot KBF pembobotan (sekarang hanya pembanding, metode bawaan fuzzy Tahani):
+RIASEC 0,35 · minat bidang 0,35 · kesiapan 0,20 · finansial 0,10. Kepribadian
+dan stabilitas kerja sudah dihapus (lihat di bawah).
 
 **Kepribadian dihapus (Oktober 2026).** Atas masukan dosen pembimbing: pada
 pemilihan profesi, kemauan dan minat lebih menentukan daripada kepribadian;
@@ -181,6 +181,8 @@ di naskah.
 **Indeks stabilitas kerja.** Sumber data tidak punya kolom status kontrak.
 Indeksnya proksi dari pola kerja (onsite 1,00 · hybrid 0,80 · remote 0,55)
 dikurangi penalti sektor baru. Angka-angka itu penilaian, bukan pengukuran.
+Sejak 1 Desember 2026 indeks ini tidak dipakai dalam skor; lihat "Stabilitas
+kerja dihapus" di bawah.
 
 **Padanan profesi → kode SOC O*NET.** Tiap padanan punya tingkat keyakinan
 (high/medium/low) dan ditampilkan di layar detail. Beberapa profesi berbagi
@@ -440,7 +442,7 @@ derajatnya tinggi, bukan nol.
 
 **Langkah.**
 
-1. Fuzzifikasi. Lima variabel linguistik, tiap variabel tiga himpunan (RENDAH /
+1. Fuzzifikasi. Empat variabel linguistik, tiap variabel tiga himpunan (RENDAH /
    SEDANG / TINGGI; untuk pengalaman PEMULA / MENENGAH / SENIOR) dengan fungsi
    bahu kiri, segitiga, dan bahu kanan. Batasnya diambil dari sebaran data 35
    profesi (gaji: kuartil 9 / 10,5 / 17,5 juta → 8 / 12 / 18), dan tabel
@@ -450,8 +452,9 @@ derajatnya tinggi, bukan nol.
    - gaji pada tingkat ekspektasi pengguna atau di atasnya: ekspektasi RENDAH
      (≤ 10 juta) tidak ikut kueri, SEDANG → gaji NOT RENDAH, TINGGI → gaji TINGGI;
    - syarat pengalaman pada tingkat pengalaman pengguna atau di bawahnya: PEMULA →
-     PEMULA, MENENGAH → NOT SENIOR, SENIOR tidak ikut kueri;
-   - stabilitas NOT RENDAH, hanya bagi yang menanggung keluarga.
+     PEMULA, MENENGAH → NOT SENIOR, SENIOR tidak ikut kueri.
+   Sampai 30 November 2026 ada predikat kelima, stabilitas NOT RENDAH bagi yang
+   menanggung keluarga; sudah dihapus (lihat "Stabilitas kerja dihapus").
 3. Derajat keanggotaan tiap predikat untuk tiap profesi (NOT = 1 − derajat).
 4. Fire strength = AND = minimum seluruh derajat. Inilah Skor_KBF. Predikat
    dengan derajat terkecil disebut *penentu* dan ditampilkan ke pengguna sebagai
@@ -502,46 +505,47 @@ Hasil KBF saja (α = 1,0; hasil-evaluasi.md A.10, Hit@1):
 
 | Kelompok | Fuzzy Tahani | Pembobotan lama | p McNemar |
 |---|---:|---:|---:|
-| Umum | 66,1% | 65,0% | 0,48 |
-| Pemula (2–4 keahlian) | 64,6% | 63,8% | 0,61 |
-| Mahasiswa (0 tahun) | 64,6% | 63,7% | 0,62 |
-| Bertanggungan | 67,3% | 63,1% | 0,004 |
-| Umum, persona lama (gaji bocor) | 61,5% | 75,0% | < 0,001 |
+| Umum | 66,5% | 65,9% | 0,72 |
+| Pemula (2–4 keahlian) | 65,7% | 64,4% | 0,38 |
+| Mahasiswa (0 tahun) | 64,3% | 62,6% | 0,27 |
+| Umum, persona lama (gaji bocor) | 62,4% | 73,4% | < 0,001 |
 
-Tanpa kebocoran, KBF fuzzy sama baiknya atau lebih baik daripada pembobotan pada
-keempat kelompok; selisihnya bermakna hanya pada persona bertanggungan.
-Keunggulan pembobotan sebelumnya (75,0%) hanya muncul bila isian gaji sama persis
+Tanpa kebocoran, KBF fuzzy sama baiknya atau sedikit lebih baik daripada
+pembobotan pada ketiga kelompok, tetapi selisihnya tidak bermakna. Sejak
+stabilitas dihapus (1 Desember) kedua metode memakai masukan yang sama; selisih
+bermakna pada persona bertanggungan sebelumnya ikut hilang karena kelompok itu
+tidak lagi dibedakan. Keunggulan pembobotan sebelumnya (73,4%) hanya muncul bila isian gaji sama persis
 dengan angka di basis data. Profesi yang profil minat dan bidangnya identik tetap
 tidak bisa dibedakan oleh KBF mana pun; itu tugas sisi skill.
 
-**Hasil hibrida (simulasi, hasil-evaluasi.md A.10, Hit@1).** Pada keempat kelompok
+**Hasil hibrida (simulasi, hasil-evaluasi.md A.10, Hit@1).** Pada ketiga kelompok
 persona, hibrida dengan fuzzy Tahani lebih baik daripada kueri tegas yang sama dan
 daripada pembobotan lama, semuanya p ≤ 0,001 (McNemar):
 
 | Kelompok | Fuzzy Tahani | Kueri tegas | Pembobotan lama |
 |---|---:|---:|---:|
-| Umum | 81,6% | 76,6% | 71,0% |
-| Pemula (2–4 keahlian) | 69,4% | 66,5% | 42,4% |
-| Mahasiswa (0 tahun) | 82,0% | 69,5% | 75,3% |
-| Bertanggungan | 79,1% | 73,7% | 69,6% |
+| Umum | 82,9% | 77,6% | 71,6% |
+| Pemula (2–4 keahlian) | 71,1% | 67,5% | 43,1% |
+| Mahasiswa (0 tahun) | 82,9% | 71,0% | 76,3% |
 
-Riwayat: setelah koreksi NOT (26 November, persona lama) angkanya 82,1% / 67,9% /
+Riwayat: dengan predikat stabilitas (30 November) angkanya 81,6% / 69,4% / 82,0%,
+dan kelompok bertanggungan 79,1% (kini dibahas di A.8). Setelah koreksi NOT
+(26 November, persona lama) angkanya 82,1% / 67,9% /
 79,6% / 77,4%; selisih fuzzy dengan pembobotan pada mahasiswa waktu itu tipis
 (p = 0,045). Sebelum koreksi NOT: 79,3% / 61,4% / 80,3% / 76,2%.
 
 **Yang perlu dijelaskan jujur.**
 
-- Selisih KBF saja fuzzy dengan pembobotan kecil dan, kecuali pada persona
-  bertanggungan, tidak bermakna. Keunggulan yang jelas ada di hibrida, yaitu
+- Selisih KBF saja fuzzy dengan pembobotan kecil dan tidak bermakna. Keunggulan yang jelas ada di hibrida, yaitu
   konfigurasi yang dipakai aplikasi: KBF fuzzy memberi derajat rendah pada profesi
   yang melanggar salah satu syarat, sehingga sisi skill memilih di antara profesi
   yang memang sesuai preferensi.
 - Batas himpunan kecocokan minat (0,6 / 0,8 / 1,0) dipilih dari uji kepekaan pada
   simulasi. Pilihan itu diperiksa pada persona dari seed lain yang tidak dipakai
-  untuk memilih, dan urutannya sama: 83,1% (0,6 / 0,8 / 1,0), 81,4% (0,5 / 0,7 / 0,9),
-  80,6% (0,4 / 0,6 / 0,8).
+  untuk memilih, dan urutannya sama: 84,4% (0,6 / 0,8 / 1,0), 82,9% (0,5 / 0,7 / 0,9),
+  82,1% (0,4 / 0,6 / 0,8).
 - Konfigurasi proposal (Iachan, α = 0,6, dengan kepribadian) di A.1 masih sedikit
-  di atas hibrida bawaan (86,4% vs 83,9%, p = 0,07). Kepribadian persona
+  di atas hibrida bawaan (86,4% vs 85,1%, p = 0,35, tidak bermakna). Kepribadian persona
   dibangkitkan dari profil ideal profesinya sendiri, jadi simulasi menguntungkan
   kepribadian (lihat hasil-evaluasi.md A.9).
 - Uji lowongan nyata (bagian C) hanya mengukur sisi skill (α = 0), karena lowongan
@@ -550,7 +554,7 @@ Riwayat: setelah koreksi NOT (26 November, persona lama) angkanya 82,1% / 67,9% 
 **Persona semi-nyata (1 Desember 2026, hasil-evaluasi.md A.13).** Persona simulasi
 mengambil keahlian dari daftar skill profesi di basis pengetahuan, sehingga sisi skill
 hampir pasti benar dan "CBF saja" tampak lebih tinggi daripada hibrida (92,7% vs
-83,9% di A.1). Untuk menutup celah ini, 700 persona (20 per profesi) diberi keahlian
+85,1% di A.1). Untuk menutup celah ini, 700 persona (20 per profesi) diberi keahlian
 dari satu lowongan nyata berlabel profesi (Djinni dan LinkedIn 2023), sedangkan minat,
 bidang, pengalaman, dan gaji tetap dibangkitkan. kNN lowongan memakai indeks dari
 lipatan lain (validasi silang 5-lipat), sehingga lowongan uji tidak pernah menjadi
@@ -558,11 +562,11 @@ tetangganya sendiri. Hasil Hit@1:
 
 | Konfigurasi | Hit@1 |
 |---|---:|
-| Hibrida fuzzy Tahani (bawaan) | 79,4% |
-| Hibrida kueri tegas | 73,0% |
-| KBF saja, fuzzy | 67,7% |
-| KBF saja, pembobotan | 63,9% |
-| Hibrida pembobotan lama | 63,7% |
+| Hibrida fuzzy Tahani (bawaan) | 80,6% |
+| Hibrida kueri tegas | 74,6% |
+| KBF saja, fuzzy | 67,6% |
+| KBF saja, pembobotan | 64,6% |
+| Hibrida pembobotan lama | 64,1% |
 | Sisi skill saja (CBF + kNN lowongan) | 55,4% |
 | CBF saja | 43,7% |
 
@@ -592,12 +596,29 @@ sekarang diperiksa dengan data yang diolah setelah basis pengetahuan disusun.
     maupun LinkedIn 2023 (ρ = −0,08; p = 0,68; 27 profesi).
   - Kedua sumber itu juga tidak saling sejalan (ρ = −0,08), jadi porsi lowongan tetap belum
     bisa menggantikan indeks.
-  - Uji H3 menunjukkan predikat stabilitas bekerja sesuai arahnya: porsi profesi
-    berstabilitas RENDAH di lima teratas persona bertanggungan turun dari 5,2% ke 4,6%
-    (Wilcoxon p < 0,001).
-  - Efek itu kecil, sedangkan Hit@1 terhadap profesi asal turun dari 83,4% ke 79,6%.
-  - Dasar datanya lemah dan efeknya kecil, sehingga predikat ini sebaiknya ditinjau bersama
-    pembimbing dan pakar: dipertahankan sesuai proposal atau dihapus seperti kepribadian.
+  - Karena itu predikat stabilitas dihapus; lihat bagian berikut.
+
+**Stabilitas kerja dihapus (1 Desember 2026, hasil-evaluasi.md A.8).** Diputuskan
+Zaidan setelah C.5; perlu dilaporkan ke pembimbing karena mengubah rancangan
+proposal (penalti stabilitas sosial).
+
+- Yang dihapus: predikat "stabilitas NOT RENDAH" di kueri fuzzy, komponen stabilitas
+  di pembobotan, alasan "pola kerjanya relatif stabil", dan pertanyaan tanggungan
+  keluarga di kuesioner (juga barisnya di halaman Profil). Indeks tetap di basis
+  pengetahuan; skema `dengan_stabilitas` memulihkannya hanya untuk pembanding.
+- Masalah utamanya ada pada operator minimum. Derajat NOT RENDAH menjadi batas atas
+  skor KBF bagi pengguna bertanggungan: Blockchain Developer 0, Mobile lintas-platform
+  dan Technical Writer 0,25, dan 15 profesi hybrid/remote (Backend, Frontend,
+  Fullstack, Data Analyst/Engineer/Scientist, AI, ML, NLP, DevOps, Cloud, SRE, UI/UX,
+  Pentester, Digital Marketing Analyst) 0,75. Anggapan "remote berarti kurang stabil"
+  itulah yang tidak didukung data (C.5).
+- Pada 1.400 persona bertanggungan, H3 diterima: porsi profesi berstabilitas RENDAH di
+  lima teratas 5,2% tanpa predikat dan 4,6% dengan predikat (p < 0,001). Biayanya
+  Hit@1 83,4% tanpa predikat vs 79,6% dengan predikat (p < 0,001).
+- Penurunan itu terpusat pada profesi yang terbatasi: 81,2% → 73,2% (720 persona,
+  p < 0,001). Pada 17 profesi lain 85,7% vs 86,3% (p = 0,13). Jadi biaya predikat itu
+  ditanggung seluruhnya oleh profesi yang terbatasi, demi efek H3 yang kecil.
+- Pembobotan juga sedikit lebih baik tanpa stabilitas (71,6% vs 70,3%).
 
 **Label skor dari hedge Zadeh (30 November 2026).** Ambang label di antarmuka
 sebelumnya 75 / 60 / 45%, ditetapkan penulis tanpa dasar. Sekarang skor akhir
@@ -616,20 +637,20 @@ Skor akhir adalah rata-rata berbobot fire strength dan skor skill; rata-rata
 berbobot termasuk operator agregasi rata-rata dalam teori himpunan fuzzy, jadi
 hasilnya tetap di 0–1 dan bisa dibaca sebagai derajat keanggotaan.
 
-Pemeriksaan dengan data (hasil-evaluasi.md A.12, 25.600 kartu lima teratas dari
-5.120 persona):
+Pemeriksaan dengan data (hasil-evaluasi.md A.12, 18.600 kartu lima teratas dari
+3.720 persona, tiga kelompok A.10):
 
 - Label berurutan sesuai artinya. Porsi kartu yang profesinya memang profesi
-  asal persona: Sangat Cocok 89,3%, Cocok 51,0%, Cukup Cocok 14,8%, Kurang Cocok
-  1,2%. Porsi yang bidangnya tepat: 99,7% / 95,8% / 65,2% / 15,4%.
+  asal persona: Sangat Cocok 88,7%, Cocok 52,9%, Cukup Cocok 14,8%, Kurang Cocok
+  1,2%. Porsi yang bidangnya tepat: 99,5% / 95,5% / 64,2% / 14,9%.
 - Tidak ada profesi peringkat satu yang berlabel Kurang Cocok. Dengan ambang lama
-  15,9% profesi peringkat satu berlabel Kurang Cocok, dan 71% seluruh kartu.
+  15,6% profesi peringkat satu berlabel Kurang Cocok, dan 71,5% seluruh kartu.
 - Kalibrasi isotonik, yang menurunkan ambang dari data tanpa teori hedge, memberi
-  0,68 (95% CI 0,64–0,69) untuk "peluang profesinya tepat ≥ 66%" dan 0,50
+  0,68 (95% CI 0,63–0,69) untuk "peluang profesinya tepat ≥ 66%" dan 0,50
   (0,48–0,51) untuk "≥ 33%"; arti peluang mengikuti skala IPCC AR6. Ambang
   Cocok sama persis; ambang Sangat Cocok sedikit lebih ketat daripada yang
   dibutuhkan data, jadi label itu tidak berlebihan.
-- Untuk Cukup Cocok data memberi 0,34, sedangkan hedge 0,25. Label ini dibaca
+- Untuk Cukup Cocok data memberi 0,33, sedangkan hedge 0,25. Label ini dibaca
   "bidangnya cenderung pas, profesinya belum tentu".
 
 Persona hanya punya satu profesi asal, jadi porsi "tepat" adalah batas bawah.

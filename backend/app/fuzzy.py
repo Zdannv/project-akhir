@@ -1,15 +1,14 @@
 """Tahap 2a — Knowledge-Based Filtering dengan fuzzy query model Tahani.
 
 Basis pengetahuan diperlakukan sebagai basis data profesi biasa (crisp): tiap
-profesi punya gaji, syarat pengalaman, indeks stabilitas, profil minat RIASEC,
-dan bobot bidang kerja. Jawaban pengguna TIDAK dicocokkan secara tegas
+profesi punya gaji, syarat pengalaman, profil minat RIASEC, dan bobot bidang
+kerja. Jawaban pengguna TIDAK dicocokkan secara tegas
 ("gaji >= 8 juta", "pengalaman = 0") karena batas tegas membuat profesi yang
 hampir memenuhi dibuang sama sekali. Sebagai gantinya jawaban diterjemahkan
 menjadi kueri berbahasa (linguistik), misalnya
 
     kecocokan minat TINGGI  AND  minat bidang TINGGI
     AND  gaji NOT RENDAH  AND  syarat pengalaman PEMULA
-    AND  stabilitas NOT RENDAH                    <- hanya bila ada tanggungan
 
 lalu dijawab dengan model Tahani (Tahani, 1977; Kusumadewi & Purnomo, 2010):
 
@@ -121,10 +120,21 @@ BIDANG = Variabel("Minat bidang kerja", "0 - 1", 0.25, 0.5, 0.75)
 GAJI = Variabel("Gaji", "juta rupiah/bulan", 8.0, 12.0, 18.0)
 # Syarat pengalaman minimum profesi dan pengalaman pengguna (tahun).
 PENGALAMAN = Variabel("Pengalaman", "tahun", 0.0, 1.5, 3.0, ("PEMULA", "MENENGAH", "SENIOR"))
-# Indeks stabilitas profesi (0,49 - 1,0; lihat bangun_kb.py).
-STABILITAS = Variabel("Stabilitas kerja", "0 - 1", 0.6, 0.75, 0.9)
+VARIABEL = {"minat": MINAT, "bidang": BIDANG, "gaji": GAJI, "pengalaman": PENGALAMAN}
 
-VARIABEL = {"minat": MINAT, "bidang": BIDANG, "gaji": GAJI, "pengalaman": PENGALAMAN, "stabilitas": STABILITAS}
+# Indeks stabilitas profesi (0,49 - 1,0; proksi dari pola kerja, lihat bangun_kb.py).
+# Dihapus dari kueri bawaan pada 1 Desember 2026: indeksnya tidak sejalan dengan
+# porsi lowongan berstatus tetap (docs/hasil-evaluasi.md C.5), padahal predikat
+# NOT RENDAH membatasi skor KBF 18 profesi hybrid/remote bagi pengguna yang
+# menanggung keluarga (A.8). Disimpan hanya untuk pembanding rancangan sebelumnya.
+STABILITAS = Variabel("Stabilitas kerja", "0 - 1", 0.6, 0.75, 0.9)
+PEMBANDING = {"stabilitas": STABILITAS}
+
+
+def variabel(kunci: str) -> Variabel:
+    # Dibaca saat dipakai (bukan disalin) supaya uji kepekaan yang mengganti
+    # VARIABEL["minat"] ikut berlaku.
+    return VARIABEL[kunci] if kunci in VARIABEL else PEMBANDING[kunci]
 
 
 # ── Kueri ───────────────────────────────────────────────────────────────────
@@ -137,14 +147,14 @@ class Predikat:
     negasi: bool = False
 
     def syarat(self) -> str:
-        nama = VARIABEL[self.kunci].nama_tingkat(self.tingkat)
+        nama = variabel(self.kunci).nama_tingkat(self.tingkat)
         return f"NOT {nama}" if self.negasi else nama
 
     def teks(self) -> str:
-        return f"{VARIABEL[self.kunci].nama} {self.syarat()}"
+        return f"{variabel(self.kunci).nama} {self.syarat()}"
 
     def derajat(self, x: float) -> float:
-        d = VARIABEL[self.kunci].derajat(x)[self.tingkat]
+        d = variabel(self.kunci).derajat(x)[self.tingkat]
         return 1.0 - d if self.negasi else d
 
 
@@ -153,7 +163,7 @@ SETARA = {"riasec": "minat", "bidang": "bidang", "kesiapan": "pengalaman", "fina
           "stabilitas": "stabilitas"}
 
 
-def susun_kueri(profil, tanpa: tuple[str, ...] = ()) -> list[Predikat]:
+def susun_kueri(profil, tanpa: tuple[str, ...] = (), stabilitas: bool = False) -> list[Predikat]:
     """Menerjemahkan jawaban pengguna menjadi kueri fuzzy (gabungan AND).
 
     * Minat dan minat bidang: selalu TINGGI; yang dicari profesi yang paling
@@ -167,7 +177,9 @@ def susun_kueri(profil, tanpa: tuple[str, ...] = ()) -> list[Predikat]:
         PEMULA (mahasiswa, 0 tahun) -> syarat PEMULA
         MENENGAH                    -> syarat NOT SENIOR
         SENIOR                      -> tidak ikut kueri, semua syarat terpenuhi
-    * Stabilitas: hanya bagi yang menanggung keluarga, NOT RENDAH.
+    * Tanggungan keluarga tidak lagi ikut kueri. stabilitas=True memulihkan
+      predikat "stabilitas NOT RENDAH" bagi yang menanggung keluarga, hanya
+      sebagai pembanding rancangan sebelumnya di evaluasi.
 
     Di titik temu dua himpunan (derajat sama-sama 0,5) jawaban pengguna masuk ke
     tingkat yang lebih rendah: ekspektasi gaji tepat 10 juta dianggap RENDAH.
@@ -187,7 +199,7 @@ def susun_kueri(profil, tanpa: tuple[str, ...] = ()) -> list[Predikat]:
             kueri.append(Predikat("pengalaman", RENDAH))
         elif t == SEDANG:
             kueri.append(Predikat("pengalaman", TINGGI, negasi=True))
-    if profil.punya_tanggungan:
+    if stabilitas and profil.punya_tanggungan:
         kueri.append(Predikat("stabilitas", RENDAH, negasi=True))
     # Ablasi (evaluasi saja): buang predikat tertentu dari kueri.
     return [p for p in kueri if p.kunci not in tanpa]

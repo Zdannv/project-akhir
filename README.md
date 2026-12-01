@@ -2,8 +2,8 @@
 
 Proyek akhir. Merekomendasikan profesi TI dengan menggabungkan
 **Knowledge-Based Filtering dengan fuzzy query Tahani** (syarat mutlak pendidikan,
-lalu kueri fuzzy atas minat RIASEC, minat bidang TI, syarat pengalaman, gaji, dan
-stabilitas), **Content-Based Filtering** (cosine similarity skill), dan
+lalu kueri fuzzy atas minat RIASEC, minat bidang TI, syarat pengalaman, dan
+gaji), **Content-Based Filtering** (cosine similarity skill), dan
 **collaborative filtering berbasis tetangga (kNN)** yang belajar dari
 6.500-an lowongan IT nyata di 35 profesi (dan dari responden profesional bila sudah ada):
 
@@ -65,7 +65,7 @@ Vercel (antarmuka + API Python) dan Supabase (Postgres). Langkahnya ada di
 
 ```bash
 cd backend
-.venv/bin/python -m pytest                   # 73 uji: mesin, fuzzy, kNN, statistik, dan API
+.venv/bin/python -m pytest                   # 74 uji: mesin, fuzzy, kNN, statistik, dan API
 .venv/bin/python scripts/olah_lowongan_publik.py  # kasus kNN dari dataset lowongan publik
 .venv/bin/python scripts/evaluasi.py         # menulis docs/hasil-evaluasi.md
 .venv/bin/python scripts/kalibrasi.py        # mencari bobot dari data responden profesional

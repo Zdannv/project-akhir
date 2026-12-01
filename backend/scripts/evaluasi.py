@@ -153,7 +153,8 @@ def ringkas(posisi: dict[str, list], acuan: str | None = None, k_uji: int = 1) -
 NAMA_JACCARD = "Baseline: kecocokan keahlian Jaccard"
 NAMA_TANPA_BIDANG = "Hibrida tanpa minat bidang"
 NAMA_TANPA_KESIAPAN = "Hibrida tanpa kesiapan pengalaman"
-NAMA_TANPA_STABILITAS = "Hibrida tanpa stabilitas kerja"
+NAMA_DENGAN_STABILITAS = "Hibrida dengan predikat stabilitas (rancangan sebelumnya)"
+NAMA_BOBOT_STABILITAS = "Hibrida dengan KBF pembobotan + stabilitas (rancangan sebelumnya)"
 
 
 def simulasi(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> dict:
@@ -295,29 +296,46 @@ def uji_kepribadian(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: floa
 
 
 def uji_tanggungan(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> dict:
-    """Besar pengaruh indeks stabilitas (proksi) bagi pengguna bertanggungan:
-    berapa persen daftar lima teratas berubah kalau komponen itu dibuang."""
+    """Mengapa predikat stabilitas dihapus. Persona yang menanggung keluarga,
+    satu-satunya kelompok yang dikenai predikat itu, dihitung dengan dan tanpa
+    stabilitas, pada metode fuzzy maupun pembobotan."""
     acak = random.Random(seed + 3)
     semua_skill = [s["id"] for s in kb.skill]
     kasus = [(p["id"], persona(p, kb, acak, sigma, semua_skill, tanggungan=True))
              for p in kb.profesi for _ in range(n_persona)]
-    konfig = {NAMA_BAWAAN: Konfigurasi(), NAMA_TANPA_STABILITAS: Konfigurasi(skema_bobot="tanpa_stabilitas")}
-    hasil = ringkas(posisi_semua(kasus, kb, konfig), acuan=NAMA_BAWAAN)
-    # H3: profesi berstabilitas RENDAH (himpunan dengan derajat terbesar) makin jarang
-    # di lima teratas, karena predikat "stabilitas NOT RENDAH" menurunkannya.
+    konfig = {NAMA_BAWAAN: Konfigurasi(), NAMA_DENGAN_STABILITAS: Konfigurasi(skema_bobot="dengan_stabilitas"),
+              NAMA_KBF_BOBOT: Konfigurasi(metode_kbf="bobot"),
+              NAMA_BOBOT_STABILITAS: Konfigurasi(metode_kbf="bobot", skema_bobot="dengan_stabilitas")}
+    posisi = posisi_semua(kasus, kb, konfig)
+    hasil = ringkas(posisi, acuan=NAMA_BAWAAN)
+    # Karena AND = minimum, derajat "stabilitas NOT RENDAH" adalah batas atas skor
+    # KBF profesi itu. Profesi berindeks < 0,75 punya derajat < 1, jadi terbatasi.
+    batas = {p["id"]: round(1 - fuzzy.STABILITAS.derajat(p["stabilitas"])[fuzzy.RENDAH], 2) for p in kb.profesi}
+    terbatas = {pid for pid, v in batas.items() if v < 1}
+    sub = {}
+    for nama_sub, isi in (("dibatasi", True), ("tidak dibatasi", False)):
+        idx = [i for i, (pid, _) in enumerate(kasus) if (pid in terbatas) == isi]
+        sub[nama_sub] = {"n": len(idx), "n_profesi": len({kasus[i][0] for i in idx}),
+                         "hasil": ringkas({n: [posisi[n][i] for i in idx] for n in (NAMA_BAWAAN, NAMA_DENGAN_STABILITAS)},
+                                          acuan=NAMA_BAWAAN)}
+    # H3 rancangan sebelumnya: profesi berstabilitas RENDAH makin jarang di lima
+    # teratas karena predikat itu menurunkannya.
     kurang = {p["id"] for p in kb.profesi if fuzzy.STABILITAS.tingkat(p["stabilitas"]) == fuzzy.RENDAH}
-    berubah, porsi = 0, {NAMA_BAWAAN: [], NAMA_TANPA_STABILITAS: []}
+    berubah, porsi = 0, {NAMA_BAWAAN: [], NAMA_DENGAN_STABILITAS: []}
     for _, pr in kasus:
         a = [b["profesi_id"] for b in peringkat(pr, kb, konfig[NAMA_BAWAAN])[0][:5]]
-        b = [b["profesi_id"] for b in peringkat(pr, kb, konfig[NAMA_TANPA_STABILITAS])[0][:5]]
+        b = [b["profesi_id"] for b in peringkat(pr, kb, konfig[NAMA_DENGAN_STABILITAS])[0][:5]]
         berubah += set(a) != set(b)
         porsi[NAMA_BAWAAN].append(sum(x in kurang for x in a) / 5)
-        porsi[NAMA_TANPA_STABILITAS].append(sum(x in kurang for x in b) / 5)
-    for nama in konfig:
-        hasil[nama]["porsi_kurang_stabil"] = statistics.mean(porsi[nama])
-    hasil[NAMA_TANPA_STABILITAS]["uji_porsi"] = st.wilcoxon(porsi[NAMA_BAWAAN], porsi[NAMA_TANPA_STABILITAS])
-    return {"n": len(kasus), "hasil": hasil, "top5_berubah": berubah / len(kasus), "n_kurang_stabil": len(kurang),
-            "kurang_stabil": sorted(kb.cari_profesi(x)["nama"] for x in kurang)}
+        porsi[NAMA_DENGAN_STABILITAS].append(sum(x in kurang for x in b) / 5)
+    h3 = {nama: {"porsi": statistics.mean(v)} for nama, v in porsi.items()}
+    h3[NAMA_DENGAN_STABILITAS]["uji"] = st.wilcoxon(porsi[NAMA_BAWAAN], porsi[NAMA_DENGAN_STABILITAS])
+    kelompok_batas = defaultdict(list)
+    for pid in terbatas:
+        kelompok_batas[batas[pid]].append(kb.cari_profesi(pid)["nama"])
+    return {"n": len(kasus), "hasil": hasil, "sub": sub, "h3": h3, "top5_berubah": berubah / len(kasus),
+            "batas": {str(k): sorted(v) for k, v in sorted(kelompok_batas.items())},
+            "n_terbatas": len(terbatas), "kurang_stabil": sorted(kb.cari_profesi(x)["nama"] for x in kurang)}
 
 
 NAMA_KUERI_TEGAS = "Hibrida dengan kueri tegas (tanpa fuzzy)"
@@ -332,7 +350,7 @@ KONFIG_KBF_SAJA = {NAMA_KBF_FUZZY: Konfigurasi(alpha=1.0), NAMA_KBF_SAJA_BOBOT: 
 def uji_fuzzy(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> dict:
     """Fuzzy query Tahani dibandingkan dengan (a) kueri tegas yang sama tetapi
     tiap syarat hanya 0/1, dan (b) pembobotan komponen (rancangan sebelumnya),
-    pada empat kelompok persona. Ditambah kepekaan batas himpunan kecocokan minat."""
+    pada tiga kelompok persona. Ditambah kepekaan batas himpunan kecocokan minat."""
     semua_skill = [s["id"] for s in kb.skill]
     acak = random.Random(seed + 5)
     awal = [p for p in kb.profesi if p["pengalaman_min_tahun"] <= 1]
@@ -342,8 +360,6 @@ def uji_fuzzy(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float) -> 
                                   for p in kb.profesi for _ in range(n_persona)],
         "mahasiswa (0 tahun)": [(p["id"], persona(p, kb, acak, sigma, semua_skill, pengalaman=0))
                                 for p in awal for _ in range(n_persona)],
-        "bertanggungan": [(p["id"], persona(p, kb, acak, sigma, semua_skill, tanggungan=True))
-                          for p in kb.profesi for _ in range(n_persona)],
         PERSONA_LAMA: [(p["id"], persona(p, kb, acak, sigma, semua_skill, gaji_persis=True))
                        for p in kb.profesi for _ in range(n_persona)],
     }
@@ -404,7 +420,7 @@ def _ambang_isotonik(kartu: list[dict], kunci: str, target: float) -> float | No
 
 
 def uji_label(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float, ulang: int = 300) -> dict:
-    """Apakah label skor bermakna? Lima kartu teratas tiap persona (empat kelompok
+    """Apakah label skor bermakna? Lima kartu teratas tiap persona (tiga kelompok
     A.10) diberi label, lalu dihitung porsi kartu yang profesinya memang profesi
     asal persona ("tepat") dan yang bidang utamanya sama ("sebidang"). Ambang
     juga diturunkan langsung dari data dengan kalibrasi isotonik, sebagai
@@ -415,9 +431,7 @@ def uji_label(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float, ula
     persona_ = ([(p["id"], persona(p, kb, acak, sigma, semua_skill)) for p in kb.profesi for _ in range(n_persona)]
                 + [(p["id"], persona(p, kb, acak, sigma, semua_skill, n_skill=acak.choice((2, 3, 4))))
                    for p in kb.profesi for _ in range(n_persona)]
-                + [(p["id"], persona(p, kb, acak, sigma, semua_skill, pengalaman=0)) for p in awal for _ in range(n_persona)]
-                + [(p["id"], persona(p, kb, acak, sigma, semua_skill, tanggungan=True))
-                   for p in kb.profesi for _ in range(n_persona)])
+                + [(p["id"], persona(p, kb, acak, sigma, semua_skill, pengalaman=0)) for p in awal for _ in range(n_persona)])
     utama = {p["id"]: max(p["bidang"], key=p["bidang"].get) for p in kb.profesi}
     per_persona = []
     for pid, pr in persona_:
@@ -465,7 +479,7 @@ def bagian_label(lb: dict) -> list[str]:
          "Label di antarmuka membaca skor akhir sebagai derajat keanggotaan profesi pada himpunan fuzzy COCOK, "
          "dengan linguistic hedge Zadeh dan titik silang 0,5: **Sangat Cocok** bila COCOK² ≥ 0,5 (skor ≥ 0,71), "
          "**Cocok** bila COCOK ≥ 0,5, **Cukup Cocok** bila √COCOK ≥ 0,5 (skor ≥ 0,25), selebihnya **Kurang Cocok**. "
-         f"Diuji pada lima kartu teratas {lb['n_persona']} persona (empat kelompok A.10, {lb['n_kartu']} kartu). "
+         f"Diuji pada lima kartu teratas {lb['n_persona']} persona (tiga kelompok A.10, {lb['n_kartu']} kartu). "
          "*Tepat* = profesi kartu adalah profesi asal persona; *sebidang* = bidang utamanya sama. Karena tiap persona "
          "hanya punya satu profesi asal, porsi *tepat* adalah batas bawah relevansi.", ""]
     for judul, kunci in (("Ambang sebelumnya (0,75 / 0,60 / 0,45)", "lama"), ("Ambang hedge Zadeh (0,71 / 0,50 / 0,25), dipakai aplikasi", "baru")):
@@ -589,7 +603,6 @@ CONTOH_TERJEMAHAN = (
     ("Pengalaman 0 tahun", dict(pengalaman=0), "pengalaman"),
     ("Pengalaman 2 tahun", dict(pengalaman=2), "pengalaman"),
     ("Pengalaman 5 tahun", dict(pengalaman=5), "pengalaman"),
-    ("Menanggung keluarga", dict(punya_tanggungan=True), "stabilitas"),
 )
 
 
@@ -1105,8 +1118,8 @@ def bagian_validasi_kb(rp: dict | None, sp: dict | None) -> list[str]:
     a = sp["antar_sumber"]
     L += [f"| Antarsumber: Jobstreet Malaysia dengan LinkedIn | {a['n']} | – | {d(a['rho'], 2)} | {p_teks(a['p'])} |", "",
           "Indeks stabilitas tidak sejalan dengan porsi lowongan tetap di kedua sumber, dan kedua sumber itu pun tidak saling "
-          "sejalan, sehingga porsi lowongan tetap belum dapat dijadikan pengganti yang andal. Predikat stabilitas dipertahankan "
-          "sesuai proposal sampai dinilai pakar.", ""]
+          "sejalan, sehingga porsi lowongan tetap belum dapat dijadikan pengganti yang andal. Predikat stabilitas dihapus "
+          "dari kueri bawaan (A.8).", ""]
     return L
 
 
@@ -1215,19 +1228,18 @@ def bagian_contoh_fuzzy(cf: dict, masukan: dict) -> list[str]:
     f0 = b0["fuzzy"]
     kunci = [p.kunci for p in kueri]
     judul = {"minat": "Minat (korelasi → μ)", "bidang": "Bidang (nilai → μ)", "pengalaman": "Syarat pengalaman (tahun → μ)",
-             "gaji": "Gaji (juta → μ)", "stabilitas": "Stabilitas (indeks → μ)"}
+             "gaji": "Gaji (juta → μ)"}
     kecil = lambda k: fuzzy.VARIABEL[k].nama[0].lower() + fuzzy.VARIABEL[k].nama[1:]
     angka = lambda k, x: d(x, 0 if k == "pengalaman" and float(x).is_integer() else (1 if k == "gaji" else 3))
     L = ["### A.11 Contoh perhitungan fuzzy Tahani", "",
          f"Responden contoh yang sama dengan contoh perhitungan di naskah: kode Holland {kode_holland(pr.riasec)}, "
          f"pengalaman {d(pr.pengalaman, 1)} tahun, ekspektasi gaji {d(pr.ekspektasi_gaji / 1e6, 0)} juta, "
-         f"{'menanggung' if pr.punya_tanggungan else 'tidak menanggung'} keluarga, {len(pr.skill)} keahlian.", "",
+         f"{len(pr.skill)} keahlian.", "",
          "**Langkah 1 — jawaban diterjemahkan menjadi predikat.** Contoh penerjemahan untuk beberapa jawaban:", "",
          "| Jawaban | Predikat kueri |", "|---|---|",
          *[f"| {t['jawaban']} | {t['predikat'] or 'tidak ikut kueri (semua profesi memenuhi)'} |" for t in cf["terjemahan"]], "",
          f"Kueri responden contoh: **{' AND '.join(cf['kueri'])}**. Ekspektasi gaji "
-         f"{d(pr.ekspektasi_gaji / 1e6, 0)} juta termasuk RENDAH, sehingga syarat gaji tidak ikut kueri; "
-         "stabilitas hanya ditanyakan bagi yang menanggung keluarga.", "",
+         f"{d(pr.ekspektasi_gaji / 1e6, 0)} juta termasuk RENDAH, sehingga syarat gaji tidak ikut kueri.", "",
          f"**Langkah 2 — derajat keanggotaan.** Untuk {b0['nama']}:", "",
          *[f"- {p.teks()}: {rumus_derajat(p, f0['nilai'][p.kunci])}" for p in kueri if p.kunci in f0["nilai"]], "",
          f"**Langkah 3 — fire strength (AND = minimum).** "
@@ -1297,16 +1309,29 @@ def bagian_lanjut(sim: dict, low: dict | None) -> list[str]:
          "| Konfigurasi | Porsi profesi senior di 5 teratas |", "|---|---:|",
          *[f"| {n} | {pct(m['porsi_senior'])} |" for n, m in mh["hasil"].items()], "",
          f"Wilcoxon porsi senior per persona: p = {p_teks(mh['hasil'][NAMA_TANPA_KESIAPAN]['uji_porsi']['p'])}.", "",
-         "### A.8 Pengaruh indeks stabilitas (proksi) bagi pengguna bertanggungan", "",
-         f"{tg['n']} persona bertanggungan.", "", *tabel_ci(tg["hasil"]), "",
-         f"Daftar lima teratas berubah pada {pct(tg['top5_berubah'])} persona bila komponen stabilitas dibuang.", "",
-         f"H3: porsi profesi berstabilitas RENDAH ({', '.join(tg['kurang_stabil'])}) di lima teratas persona bertanggungan:", "",
-         "| Konfigurasi | Porsi profesi kurang stabil di 5 teratas |", "|---|---:|",
-         *[f"| {n} | {pct(m['porsi_kurang_stabil'])} |" for n, m in tg["hasil"].items()], "",
-         f"Wilcoxon per persona: p = {p_teks(tg['hasil'][NAMA_TANPA_STABILITAS]['uji_porsi']['p'])}. Profesi asal persona dipilih "
-         "tanpa memperhatikan stabilitas, sehingga predikat yang sengaja menurunkan profesi kurang stabil wajar menurunkan Hit@1 "
-         "terhadap profesi asal; yang diuji di sini adalah apakah predikat itu bekerja sesuai tujuannya.", "",
-         "### A.9 Dampak menghapus kepribadian", "",
+         "### A.8 Predikat stabilitas kerja: alasan penghapusan", "",
+         "Rancangan sebelumnya menambahkan predikat *stabilitas kerja NOT RENDAH* ke kueri pengguna yang menanggung "
+         "keluarga (pada pembobotan: komponen stabilitas berbobot 0,15). Indeksnya proksi dari pola kerja (onsite 1,0, "
+         "hybrid 0,8, remote 0,55, dikurangi untuk sektor baru) dan tidak sejalan dengan porsi lowongan berstatus tetap "
+         "(C.5). Karena AND = minimum, derajat predikat itu menjadi batas atas skor KBF. "
+         f"{tg['n_terbatas']} profesi berindeks di bawah 0,75 terbatasi:", "",
+         "| Batas atas skor KBF | Profesi |", "|---:|---|",
+         *[f"| {d(float(k), 2)} | {', '.join(v)} |" for k, v in tg["batas"].items()], "",
+         "Predikat ini dihapus pada 1 Desember 2026. Dampaknya diukur pada "
+         f"{tg['n']} persona bertanggungan, satu-satunya kelompok yang dikenai predikat itu:", "",
+         *tabel_ci(tg["hasil"]), "",
+         f"Daftar lima teratas berubah pada {pct(tg['top5_berubah'])} persona. Menurut profesi asal persona:", ""]
+    for nama_sub, v in tg["sub"].items():
+        L += [f"Profesi asal {nama_sub} predikat ({v['n']} persona, {v['n_profesi']} profesi):", "",
+              *tabel_ci(v["hasil"]), ""]
+    L += [f"H3 rancangan sebelumnya: porsi profesi berstabilitas RENDAH ({', '.join(tg['kurang_stabil'])}) "
+          "di lima teratas persona bertanggungan:", "",
+          "| Konfigurasi | Porsi profesi kurang stabil di 5 teratas |", "|---|---:|",
+          *[f"| {n} | {pct(m['porsi'])} |" for n, m in tg["h3"].items()], "",
+          f"Wilcoxon per persona: p = {p_teks(tg['h3'][NAMA_DENGAN_STABILITAS]['uji']['p'])}. Predikat itu memang "
+          "menurunkan profesi berindeks rendah, tetapi indeksnya tidak didukung data lowongan (C.5), dan batas atasnya "
+          "juga menahan profesi hybrid/remote berindeks sedang (tabel batas di atas). Karena itu predikat dihapus.", "",
+          "### A.9 Dampak menghapus kepribadian", "",
          "Persona pemula (2–4 keahlian). Uji McNemar pada Hit@3 terhadap hibrida bawaan (tanpa kepribadian).", ""]
     for nama, v in sim["kepribadian"].items():
         L += [f"Kepribadian persona {nama} ({v['n']} persona):", "", *tabel_ci(v["hasil"], 3), ""]

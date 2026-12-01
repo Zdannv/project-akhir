@@ -18,13 +18,13 @@ dipertahankan sebagai pembanding di evaluasi. Dua lapis, mengikuti buku proposal
 
   2. Skor kecocokan berbobot dari enam komponen, masing-masing 0 - 1:
 
-       komponen               punya tanggungan   tanpa tanggungan   proposal
-       kongruensi RIASEC            0,25              0,30          0,50 / 0,60
-       minat bidang TI              0,25              0,30              -
-       kecocokan Big Five           0,10              0,15          0,20 / 0,25
-       kesiapan pengalaman          0,15              0,15              -
-       kecocokan finansial          0,10              0,10          0,15 / 0,15
-       stabilitas kerja             0,15              0,00          0,15 / 0,00
+       komponen               lengkap   proposal (punya / tanpa tanggungan)
+       kongruensi RIASEC        0,35       0,50 / 0,60
+       minat bidang TI          0,35           -
+       kesiapan pengalaman      0,20           -
+       kecocokan finansial      0,10       0,15 / 0,15
+       kecocokan Big Five         -        0,20 / 0,25
+       stabilitas kerja           -        0,15 / 0,00
 
      Dua komponen tidak ada di buku proposal dan ditambahkan setelah uji coba:
 
@@ -36,7 +36,9 @@ dipertahankan sebagai pembanding di evaluasi. Dua lapis, mengikuti buku proposal
          menjadi peringkat satu bagi mahasiswa: cocok, tetapi belum bisa
          dimasuki.
 
-     Bobot stabilitas hanya aktif untuk pengguna yang menanggung keluarga.
+     Stabilitas kerja (0,15 bagi yang menanggung keluarga) dihapus pada
+     1 Desember 2026 bersama predikat fuzzy-nya; lihat fuzzy.STABILITAS.
+     Skema "dengan_stabilitas" menyimpan bobot sebelumnya untuk pembanding.
      Komponen yang datanya tidak ada (isian lama tanpa minat bidang) dilewati
      dan bobot sisanya dinormalkan ulang. Skema "proposal" memakai empat
      komponen dan bobot asli buku proposal, sebagai pembanding.
@@ -59,13 +61,20 @@ SKEMA_BOBOT = {
     # mengubah ketepatan (docs/keputusan-desain.md). Bobotnya dibagi ke minat,
     # minat bidang, dan kesiapan pengalaman.
     "lengkap": (
+        {"riasec": 0.35, "bidang": 0.35, "kesiapan": 0.20, "finansial": 0.10},
+        {"riasec": 0.35, "bidang": 0.35, "kesiapan": 0.20, "finansial": 0.10},
+    ),
+    # Rancangan sebelumnya, hanya untuk evaluasi. Pada metode fuzzy, skema ini
+    # memulihkan predikat "stabilitas NOT RENDAH" bagi yang menanggung keluarga.
+    "dengan_stabilitas": (
         {"riasec": 0.30, "bidang": 0.30, "kesiapan": 0.15, "finansial": 0.10, "stabilitas": 0.15},
         {"riasec": 0.35, "bidang": 0.35, "kesiapan": 0.20, "finansial": 0.10, "stabilitas": 0.00},
     ),
     # Rancangan sebelumnya yang masih memakai kepribadian; hanya untuk evaluasi.
+    # Stabilitas tidak disertakan supaya yang dibandingkan hanya kepribadian.
     "dengan_kepribadian": (
-        {"riasec": 0.25, "bidang": 0.25, "big5": 0.10, "kesiapan": 0.15, "finansial": 0.10, "stabilitas": 0.15},
-        {"riasec": 0.30, "bidang": 0.30, "big5": 0.15, "kesiapan": 0.15, "finansial": 0.10, "stabilitas": 0.00},
+        {"riasec": 0.30, "bidang": 0.30, "big5": 0.15, "kesiapan": 0.15, "finansial": 0.10},
+        {"riasec": 0.30, "bidang": 0.30, "big5": 0.15, "kesiapan": 0.15, "finansial": 0.10},
     ),
     "proposal": (
         {"riasec": 0.50, "big5": 0.20, "finansial": 0.15, "stabilitas": 0.15},
@@ -79,9 +88,9 @@ SKEMA_BOBOT = {
 }
 # Ablasi satu komponen: bobot "lengkap" tanpa komponen itu, sisanya dinormalkan
 # ulang supaya berjumlah 1. tanpa_riasec menguji ketergantungan pada profil
-# O*NET ("datanya dari AS, relevan untuk Indonesia?"); tiga lainnya menguji
+# O*NET ("datanya dari AS, relevan untuk Indonesia?"); dua lainnya menguji
 # sumbangan tiap komponen tambahan secara terpisah.
-for _komp in ("riasec", "bidang", "kesiapan", "stabilitas"):
+for _komp in ("riasec", "bidang", "kesiapan"):
     SKEMA_BOBOT[f"tanpa_{_komp}"] = tuple(
         {k: v / (1 - b[_komp]) for k, v in b.items() if k != _komp} for b in SKEMA_BOBOT["lengkap"]
     )
@@ -269,7 +278,8 @@ def skor_kbf(profil: ProfilPengguna, profesi: dict, metode_riasec: str = "korela
     if metode in ("fuzzy", "tegas"):
         # Skema "tanpa_<komponen>" pada metode fuzzy = kueri tanpa predikat setaranya.
         tanpa = (fuzzy.SETARA[skema[6:]],) if skema.startswith("tanpa_") else ()
-        fs = fuzzy.fire_strength(fuzzy.susun_kueri(profil, tanpa),
+        kueri = fuzzy.susun_kueri(profil, tanpa, stabilitas=skema == "dengan_stabilitas")
+        fs = fuzzy.fire_strength(kueri,
                                  fuzzy.atribut(profil, profesi, riasec, nilai["bidang"]), metode == "tegas")
         hasil["skor"] = fs["skor"]
         hasil["fuzzy"] = fs

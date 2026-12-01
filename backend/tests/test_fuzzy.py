@@ -31,8 +31,11 @@ def test_susun_kueri():
     assert [p.kunci for p in fuzzy.susun_kueri(profil())] == ["minat"]
     k = fuzzy.susun_kueri(profil(bidang={"WEB": 1.0}, pengalaman=0, ekspektasi_gaji=13_000_000, punya_tanggungan=True))
     assert [p.teks() for p in k] == [
-        "Kecocokan minat (RIASEC) TINGGI", "Minat bidang kerja TINGGI", "Gaji NOT RENDAH",
-        "Pengalaman PEMULA", "Stabilitas kerja NOT RENDAH"]
+        "Kecocokan minat (RIASEC) TINGGI", "Minat bidang kerja TINGGI", "Gaji NOT RENDAH", "Pengalaman PEMULA"]
+    # Stabilitas tidak lagi ikut kueri bawaan; hanya pembanding rancangan sebelumnya.
+    lama = fuzzy.susun_kueri(profil(punya_tanggungan=True), stabilitas=True)
+    assert lama[-1].teks() == "Stabilitas kerja NOT RENDAH"
+    assert "stabilitas" not in [p.kunci for p in fuzzy.susun_kueri(profil(), stabilitas=True)]
     # Syarat yang pasti dipenuhi semua profesi tidak ikut kueri.
     kunci = [p.kunci for p in fuzzy.susun_kueri(profil(pengalaman=5, ekspektasi_gaji=7_000_000))]
     assert "pengalaman" not in kunci and "gaji" not in kunci

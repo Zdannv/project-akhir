@@ -58,7 +58,9 @@ class Masukan(BaseModel):
     domisili: str
     bersedia_relokasi: bool
     ekspektasi_gaji: int = Field(ge=0, le=1_000_000_000)
-    punya_tanggungan: bool
+    # Tidak lagi ditanyakan sejak stabilitas kerja dihapus (1 Desember 2026);
+    # tetap diterima supaya isian lama bisa dibaca.
+    punya_tanggungan: bool = False
     riasec: dict[str, int]
     skill: dict[str, int] = Field(default_factory=dict)
     # Minat per bidang kerja TI (kode bidang -> 1..5) dan pengalaman di TI.

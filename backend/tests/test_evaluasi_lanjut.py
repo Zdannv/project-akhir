@@ -34,7 +34,8 @@ def test_skill_dari_teks_menghindari_alias_umum(kb):
 
 
 def test_skema_ablasi_berjumlah_satu():
-    for nama in ("tanpa_riasec", "tanpa_bidang", "tanpa_kesiapan", "tanpa_stabilitas"):
+    assert "stabilitas" not in SKEMA_BOBOT["lengkap"][0] and "stabilitas" not in SKEMA_BOBOT["lengkap"][1]
+    for nama in ("tanpa_riasec", "tanpa_bidang", "tanpa_kesiapan"):
         komp = nama.removeprefix("tanpa_")
         for bobot in SKEMA_BOBOT[nama]:
             assert komp not in bobot

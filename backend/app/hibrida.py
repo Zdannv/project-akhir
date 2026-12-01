@@ -48,7 +48,7 @@ class Konfigurasi:
     metode_riasec: str = "korelasi"  # "korelasi" | "iachan"
     ruang_cbf: str = "global"       # "global" | "profesi"; lihat cbf.py
     metode_kbf: str = "fuzzy"       # "fuzzy" (Tahani) | "bobot" (rancangan sebelumnya); lihat kbf.py
-    skema_bobot: str = "lengkap"    # hanya untuk metode_kbf "bobot": "lengkap" | "proposal"; lihat kbf.py
+    skema_bobot: str = "lengkap"    # "lengkap" | "proposal" | pembanding evaluasi; lihat kbf.SKEMA_BOBOT
     ukuran_cbf: str = "gabungan"    # "gabungan" | "kosinus"; lihat cbf.py
     saring_relokasi: bool = False   # penyaring mutlak relokasi; lihat kbf.alasan_tersaring
     gamma_knn: float = GAMMA_BAWAAN # porsi maksimum kNN; lihat knn.py
@@ -241,6 +241,4 @@ def susun_alasan(profil: ProfilPengguna, profesi: dict, baris: dict,
     if knn and knn["n_tetangga"] > 0:
         tambah("cocok", f"{knn['n_tetangga']} dari {knn['k']} profesional yang paling mirip denganmu "
                         f"bekerja sebagai {profesi['nama']}.")
-    if profil.punya_tanggungan and profesi["stabilitas"] >= 0.85:
-        tambah("cocok", "Pola kerjanya relatif stabil, sesuai dengan tanggungan keluargamu.")
     return alasan

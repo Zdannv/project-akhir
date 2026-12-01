@@ -34,7 +34,6 @@ export default function Profil() {
                 ['Bersedia relokasi', data.data_diri.bersedia_relokasi ? 'Ya' : 'Tidak'],
                 ['Pengalaman di TI', data.data_diri.pengalaman_tahun === null ? 'Tidak diisi' : data.data_diri.pengalaman_tahun === 0 ? 'Belum ada' : `± ${data.data_diri.pengalaman_tahun.toLocaleString('id-ID')} tahun`],
                 ['Ekspektasi gaji', data.data_diri.ekspektasi_gaji ? `${rupiah(data.data_diri.ekspektasi_gaji)}/bulan` : 'Tidak diisi'],
-                ['Menanggung keluarga', data.data_diri.punya_tanggungan ? 'Ya' : 'Tidak'],
               ] as const).map(([k, v]) => (
                 <div key={k} className="flex items-start justify-between gap-4 border-b border-slate-200 py-3 last:border-b-0">
                   <dt className="text-[14px] text-slate-500">{k}</dt>
