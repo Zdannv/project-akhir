@@ -152,6 +152,15 @@ Wilcoxon porsi senior per persona: p = < 0,001.
 
 Daftar lima teratas berubah pada 3,2% persona bila komponen stabilitas dibuang.
 
+H3: porsi profesi berstabilitas RENDAH (Blockchain Developer, Mobile Developer (Flutter/React Native), Technical Writer) di lima teratas persona bertanggungan:
+
+| Konfigurasi | Porsi profesi kurang stabil di 5 teratas |
+|---|---:|
+| Hibrida bawaan (KBF fuzzy Tahani, α = 0,5) | 4,6% |
+| Hibrida tanpa stabilitas kerja | 5,2% |
+
+Wilcoxon per persona: p = < 0,001. Profesi asal persona dipilih tanpa memperhatikan stabilitas, sehingga predikat yang sengaja menurunkan profesi kurang stabil wajar menurunkan Hit@1 terhadap profesi asal; yang diuji di sini adalah apakah predikat itu bekerja sesuai tujuannya.
+
 ### A.9 Dampak menghapus kepribadian
 
 Persona pemula (2–4 keahlian). Uji McNemar pada Hit@3 terhadap hibrida bawaan (tanpa kepribadian).
@@ -564,6 +573,34 @@ LinkedIn Indonesia 2026 (8 profesi data/AI), 863 lowongan:
 | Blockchain Developer | 200 | 65,0% | 78,0% |
 | IoT Engineer | 200 | 38,5% | 69,5% |
 | Technical Writer | 200 | 75,5% | 55,0% |
+
+
+### C.4 Validasi relasi keahlian dengan lowongan publik
+
+82.204 lowongan publik berlabel profesi (35 profesi; Djinni dan LinkedIn 2023), diolah setelah basis pengetahuan disusun. Relasi didukung data bila skill itu secara bermakna lebih sering disebut lowongan profesi tersebut daripada lowongan profesi lain (uji z dua proporsi satu sisi, koreksi Benjamini–Hochberg, q < 0,05). Relasi yang skill-nya tidak pernah terdeteksi di lowongan mana pun (misalnya sebagian keahlian nonteknis) tidak dapat dinilai.
+
+| Asal relasi | Relasi | Dapat dinilai | Didukung data (95% CI) | Median porsi lowongan yang menyebut |
+|---|---:|---:|---:|---:|
+| Dari data lowongan Indonesia | 251 | 244 | 74,2% (68,3%–79,3%) | 24,0% |
+| Hasil kurasi penulis | 591 | 391 | 70,3% (65,6%–74,6%) | 6,1% |
+| Hasil kurasi, keahlian wajib | 39 | 34 | 85,3% (69,9%–93,6%) | 33,6% |
+| Semua relasi | 842 | 635 | 71,8% (68,2%–75,2%) | 11,5% |
+
+Relasi hasil kurasi yang dapat dinilai tetapi tidak didukung data: 116. Daftar lengkapnya ada di hasil-evaluasi.json dan menjadi prioritas penilaian pakar. Contoh dengan dukungan terendah: Mobile Developer (Android) – AI Coding Assistants (GitHub Copilot / Cursor / Claude Code); Mobile Developer (iOS) – AI Coding Assistants (GitHub Copilot / Cursor / Claude Code); Mobile Developer (Flutter/React Native) – Kotlin Multiplatform; Data Analyst – Statistics & Probability; Data Analyst – Time Series Forecasting; Business Intelligence Developer – Data Quality & Governance; Data Engineer – Data Quality & Governance; Data Scientist – Exploratory Data Analysis (EDA).
+
+Calon relasi baru (skill disebut ≥ 20% lowongan sebuah profesi dan ≥ 2 kali lebih sering daripada di profesi lain, tetapi belum tercatat): 15. Contoh: Mobile Developer (Flutter/React Native) – React.js (68,3%); Scrum Master / Agile Coach – Project Management (32,1%); QA Engineer / Software Tester – Jira / Confluence (31,0%); DevOps Engineer – GitHub / GitLab (30,6%); Fullstack Developer – Angular (28,6%); Site Reliability Engineer – Microsoft Azure (26,8%); Machine Learning Engineer – Natural Language Processing (26,7%); Business Intelligence Developer – Microsoft Azure (23,6%). Calon ini tidak ditambahkan otomatis, karena lowongan yang sama dipakai menguji kNN.
+
+### C.5 Pemeriksaan indeks stabilitas dengan data lowongan
+
+Indeks stabilitas di basis pengetahuan adalah proksi dari pola kerja. Pembandingnya porsi lowongan berstatus tetap/penuh waktu per profesi (judul dipetakan ke profesi). Korelasi Spearman, p dari uji permutasi 5.000 kali.
+
+| Pembanding | Profesi | Lowongan | ρ dengan indeks stabilitas | p |
+|---|---:|---:|---:|---:|
+| Porsi lowongan tetap, Jobstreet Malaysia 2025 (profesi dengan ≥ 10 lowongan) | 14 | 621 | -0,43 | 0,117 |
+| Porsi lowongan tetap, LinkedIn 2023 (profesi dengan ≥ 20 lowongan) | 27 | 3.994 | -0,08 | 0,676 |
+| Antarsumber: Jobstreet Malaysia dengan LinkedIn | 14 | – | -0,08 | 0,768 |
+
+Indeks stabilitas tidak sejalan dengan porsi lowongan tetap di kedua sumber, dan kedua sumber itu pun tidak saling sejalan, sehingga porsi lowongan tetap belum dapat dijadikan pengganti yang andal. Predikat stabilitas dipertahankan sesuai proposal sampai dinilai pakar.
 
 
 ### B.6 Komponen kNN pada responden profesional

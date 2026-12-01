@@ -28,10 +28,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import random
 import statistics
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import replace
 from pathlib import Path
 
@@ -302,12 +303,21 @@ def uji_tanggungan(kb: BasisPengetahuan, n_persona: int, seed: int, sigma: float
              for p in kb.profesi for _ in range(n_persona)]
     konfig = {NAMA_BAWAAN: Konfigurasi(), NAMA_TANPA_STABILITAS: Konfigurasi(skema_bobot="tanpa_stabilitas")}
     hasil = ringkas(posisi_semua(kasus, kb, konfig), acuan=NAMA_BAWAAN)
-    berubah = 0
+    # H3: profesi berstabilitas RENDAH (himpunan dengan derajat terbesar) makin jarang
+    # di lima teratas, karena predikat "stabilitas NOT RENDAH" menurunkannya.
+    kurang = {p["id"] for p in kb.profesi if fuzzy.STABILITAS.tingkat(p["stabilitas"]) == fuzzy.RENDAH}
+    berubah, porsi = 0, {NAMA_BAWAAN: [], NAMA_TANPA_STABILITAS: []}
     for _, pr in kasus:
         a = [b["profesi_id"] for b in peringkat(pr, kb, konfig[NAMA_BAWAAN])[0][:5]]
         b = [b["profesi_id"] for b in peringkat(pr, kb, konfig[NAMA_TANPA_STABILITAS])[0][:5]]
         berubah += set(a) != set(b)
-    return {"n": len(kasus), "hasil": hasil, "top5_berubah": berubah / len(kasus)}
+        porsi[NAMA_BAWAAN].append(sum(x in kurang for x in a) / 5)
+        porsi[NAMA_TANPA_STABILITAS].append(sum(x in kurang for x in b) / 5)
+    for nama in konfig:
+        hasil[nama]["porsi_kurang_stabil"] = statistics.mean(porsi[nama])
+    hasil[NAMA_TANPA_STABILITAS]["uji_porsi"] = st.wilcoxon(porsi[NAMA_BAWAAN], porsi[NAMA_TANPA_STABILITAS])
+    return {"n": len(kasus), "hasil": hasil, "top5_berubah": berubah / len(kasus), "n_kurang_stabil": len(kurang),
+            "kurang_stabil": sorted(kb.cari_profesi(x)["nama"] for x in kurang)}
 
 
 NAMA_KUERI_TEGAS = "Hibrida dengan kueri tegas (tanpa fuzzy)"
@@ -903,6 +913,203 @@ def bagian_lowongan_publik(lp: dict | None) -> list[str]:
     return L
 
 
+FOLDER_PUBLIK = Path.home() / "Downloads" / "dataset_lowongan_publik"
+
+
+def _p_proporsi(a: int, n1: int, b: int, n2: int) -> float:
+    """Uji z dua proporsi, satu sisi (proporsi pertama lebih besar)."""
+    if not n1 or not n2:
+        return 1.0
+    p = (a + b) / (n1 + n2)
+    if p in (0.0, 1.0):
+        return 1.0
+    z = (a / n1 - b / n2) / math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2))
+    return 0.5 * math.erfc(z / math.sqrt(2))
+
+
+def _bh(nilai_p: list[float]) -> list[float]:
+    """Koreksi Benjamini-Hochberg (nilai q), urutan sama dengan masukan."""
+    m = len(nilai_p)
+    urut = sorted(range(m), key=lambda i: nilai_p[i])
+    q, terkecil = [0.0] * m, 1.0
+    for peringkat_, i in reversed(list(enumerate(urut, 1))):
+        terkecil = min(terkecil, nilai_p[i] * m / peringkat_)
+        q[i] = terkecil
+    return q
+
+
+def uji_relasi_publik(kb: BasisPengetahuan, folder: Path = FOLDER_PUBLIK) -> dict | None:
+    """Validasi relasi profesi-skill basis pengetahuan dengan 82 ribu lowongan publik
+    berlabel profesi (Djinni dan LinkedIn 2023, scripts/olah_lowongan_publik.py).
+
+    Sebuah relasi didukung data bila skill itu secara bermakna lebih sering disebut
+    lowongan profesi tersebut daripada lowongan profesi lain (uji z dua proporsi satu
+    sisi, koreksi Benjamini-Hochberg, q < 0,05). Relasi yang skill-nya tidak pernah
+    terdeteksi di lowongan mana pun tidak dapat dinilai. Lowongan publik diolah
+    setelah basis pengetahuan disusun, jadi uji ini lepas dari data pembangunnya.
+    """
+    berkas = folder / "lowongan_terpetakan.csv"
+    if not berkas.exists():
+        return None
+    import csv
+    nama2id = {s["nama"]: s["id"] for s in kb.skill}
+    per: dict[str, list[set[str]]] = defaultdict(list)
+    with open(berkas, encoding="utf-8-sig") as f:
+        for r in csv.DictReader(f):
+            per[r["profesi_id"]].append({nama2id[n.strip()] for n in (r["skill"] or "").split("; ") if n.strip() in nama2id})
+    n_total = sum(len(v) for v in per.values())
+    total = Counter(s for v in per.values() for x in v for s in x)
+    relasi, ada = [], set()
+    for p in kb.profesi:
+        n1 = len(per[p["id"]])
+        frek = Counter(s for x in per[p["id"]] for s in x)
+        for r in kb.skill_profesi(p["id"]):
+            if r["bobot"] <= 0:
+                continue
+            ada.add((p["id"], r["skill_id"]))
+            a, b = frek[r["skill_id"]], total[r["skill_id"]] - frek[r["skill_id"]]
+            relasi.append({"profesi": p["id"], "skill": r["skill_id"], "sumber": r["sumber"], "wajib": r["wajib"],
+                           "dukungan": a / n1 if n1 else 0.0, "dinilai": total[r["skill_id"]] > 0,
+                           "p": _p_proporsi(a, n1, b, n_total - n1)})
+    dinilai = [x for x in relasi if x["dinilai"]]
+    for x, q in zip(dinilai, _bh([x["p"] for x in dinilai])):
+        x["q"] = q
+    ringkas_ = {}
+    for nama, saring_ in (("Dari data lowongan Indonesia", lambda x: x["sumber"] != "kurasi"),
+                          ("Hasil kurasi penulis", lambda x: x["sumber"] == "kurasi"),
+                          ("Hasil kurasi, keahlian wajib", lambda x: x["sumber"] == "kurasi" and x["wajib"]),
+                          ("Semua relasi", lambda x: True)):
+        semua_ = [x for x in relasi if saring_(x)]
+        d_ = [x for x in semua_ if x["dinilai"]]
+        ok = [x for x in d_ if x["q"] < 0.05]
+        ringkas_[nama] = {"n": len(semua_), "dinilai": len(d_), "didukung": len(ok),
+                          "porsi": len(ok) / len(d_) if d_ else None,
+                          "ci": st.wilson(len(ok), len(d_)) if d_ else None,
+                          "median_dukungan": statistics.median(x["dukungan"] for x in d_) if d_ else None}
+    nama_s, nama_p = kb.nama_skill(), {p["id"]: p["nama"] for p in kb.profesi}
+    tak = sorted((x for x in dinilai if x["sumber"] == "kurasi" and x["q"] >= 0.05), key=lambda x: x["dukungan"])
+    # Calon relasi baru: skill yang kuat terkait profesi di data tetapi belum tercatat.
+    calon = []
+    for p in kb.profesi:
+        n1 = len(per[p["id"]])
+        if n1 < 100:
+            continue
+        frek = Counter(s for x in per[p["id"]] for s in x)
+        for s_, a in frek.items():
+            if (p["id"], s_) in ada or a / n1 < 0.2:
+                continue
+            b = total[s_] - a
+            lift = (a / n1) / (b / (n_total - n1)) if b else float("inf")
+            if lift >= 2:
+                calon.append((p["id"], s_, a / n1, lift))
+    calon.sort(key=lambda x: -x[2])
+    return {"n_lowongan": n_total, "n_profesi": len(per), "lowongan_per_profesi": {nama_p[k]: len(v) for k, v in per.items()},
+            "ringkas": ringkas_, "n_relasi": len(relasi),
+            "tak_didukung": [{"profesi": nama_p[x["profesi"]], "skill": nama_s[x["skill"]], "dukungan": x["dukungan"]} for x in tak],
+            "calon_baru": [{"profesi": nama_p[p_], "skill": nama_s[s_], "dukungan": dk, "lift": lf} for p_, s_, dk, lf in calon]}
+
+
+def _spearman(xs: list[float], ys: list[float]) -> float:
+    def rank(v):
+        urut = sorted(range(len(v)), key=lambda i: v[i])
+        r, i = [0.0] * len(v), 0
+        while i < len(urut):
+            j = i
+            while j + 1 < len(urut) and v[urut[j + 1]] == v[urut[i]]:
+                j += 1
+            for k in range(i, j + 1):
+                r[urut[k]] = (i + j) / 2
+            i = j + 1
+        return r
+    a, b = rank(xs), rank(ys)
+    ma, mb = statistics.mean(a), statistics.mean(b)
+    pembilang = sum((x - ma) * (y - mb) for x, y in zip(a, b))
+    penyebut = math.sqrt(sum((x - ma) ** 2 for x in a) * sum((y - mb) ** 2 for y in b))
+    return pembilang / penyebut if penyebut else float("nan")
+
+
+def uji_stabilitas_publik(kb: BasisPengetahuan, folder: Path = FOLDER_PUBLIK) -> dict | None:
+    """Apakah indeks stabilitas (proksi dari pola kerja) sejalan dengan data pasar?
+    Ukuran pembanding: porsi lowongan berstatus tetap/penuh waktu per profesi pada
+    Jobstreet Malaysia 2025 dan LinkedIn 2023 (judul dipetakan ke profesi). Korelasi
+    Spearman dengan uji permutasi; hanya profesi dengan cukup lowongan."""
+    if not (folder / "jobstreet.parquet").exists() or not (folder / "linkedin.parquet").exists():
+        return None
+    import pyarrow.parquet as pq
+    from app.lowongan import profesi_dari_judul_lengkap
+
+    def hitung(baris, kolom_judul, kolom_tipe, tetap):
+        c: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+        for r in baris:
+            pid = profesi_dari_judul_lengkap(r[kolom_judul] or "")
+            if pid and r[kolom_tipe]:
+                c[pid][0] += 1
+                c[pid][1] += tetap(r[kolom_tipe])
+        return c
+    js = hitung(pq.read_table(folder / "jobstreet.parquet", columns=["job_title", "type"]).to_pylist(),
+                "job_title", "type", lambda t: "Full time" in t and "Contract" not in t)
+    li = hitung(pq.read_table(folder / "linkedin.parquet", columns=["title", "formatted_work_type"]).to_pylist(),
+                "title", "formatted_work_type", lambda t: t == "Full-time")
+    stab = {p["id"]: p["stabilitas"] for p in kb.profesi}
+    acak = random.Random(7)
+
+    def korelasi(xs, ys):
+        rho = _spearman(xs, ys)
+        lebih = 0
+        for _ in range(5000):
+            y2 = ys[:]
+            acak.shuffle(y2)
+            lebih += abs(_spearman(xs, y2)) >= abs(rho) - 1e-12
+        return {"rho": rho, "p": (lebih + 1) / 5001, "n": len(xs)}
+    hasil = {}
+    for nama, c, minimal in (("Jobstreet Malaysia 2025", js, 10), ("LinkedIn 2023", li, 20)):
+        ids = [p for p in stab if c.get(p, [0])[0] >= minimal]
+        hasil[nama] = {"minimal": minimal, "n_lowongan": sum(c[p][0] for p in ids),
+                       "porsi_tetap": {kb.cari_profesi(p)["nama"]: c[p][1] / c[p][0] for p in ids},
+                       "korelasi": korelasi([stab[p] for p in ids], [c[p][1] / c[p][0] for p in ids])}
+    dua = [p for p in stab if js.get(p, [0])[0] >= 10 and li.get(p, [0])[0] >= 20]
+    hasil["antar_sumber"] = korelasi([js[p][1] / js[p][0] for p in dua], [li[p][1] / li[p][0] for p in dua])
+    return hasil
+
+
+def bagian_validasi_kb(rp: dict | None, sp: dict | None) -> list[str]:
+    L = ["### C.4 Validasi relasi keahlian dengan lowongan publik", ""]
+    if rp is None:
+        L += ["Berkas lowongan publik terpetakan tidak ditemukan; bagian ini dilewati.", ""]
+    else:
+        L += [f"{ribuan(rp['n_lowongan'])} lowongan publik berlabel profesi ({rp['n_profesi']} profesi; Djinni dan LinkedIn 2023), diolah "
+              "setelah basis pengetahuan disusun. Relasi didukung data bila skill itu secara bermakna lebih sering disebut lowongan "
+              "profesi tersebut daripada lowongan profesi lain (uji z dua proporsi satu sisi, koreksi Benjamini–Hochberg, q < 0,05). "
+              "Relasi yang skill-nya tidak pernah terdeteksi di lowongan mana pun (misalnya sebagian keahlian nonteknis) tidak dapat dinilai.", "",
+              "| Asal relasi | Relasi | Dapat dinilai | Didukung data (95% CI) | Median porsi lowongan yang menyebut |",
+              "|---|---:|---:|---:|---:|"]
+        for nama, v in rp["ringkas"].items():
+            L.append(f"| {nama} | {v['n']} | {v['dinilai']} | {pct(v['porsi'])} ({ci(v['ci'])}) | {pct(v['median_dukungan'])} |")
+        L += ["", f"Relasi hasil kurasi yang dapat dinilai tetapi tidak didukung data: {len(rp['tak_didukung'])}. Daftar lengkapnya ada di "
+              "hasil-evaluasi.json dan menjadi prioritas penilaian pakar. Contoh dengan dukungan terendah: " +
+              "; ".join(f"{x['profesi']} – {x['skill']}" for x in rp["tak_didukung"][:8]) + ".", "",
+              f"Calon relasi baru (skill disebut ≥ 20% lowongan sebuah profesi dan ≥ 2 kali lebih sering daripada di profesi lain, "
+              f"tetapi belum tercatat): {len(rp['calon_baru'])}. Contoh: " +
+              "; ".join(f"{x['profesi']} – {x['skill']} ({pct(x['dukungan'])})" for x in rp["calon_baru"][:8]) +
+              ". Calon ini tidak ditambahkan otomatis, karena lowongan yang sama dipakai menguji kNN.", ""]
+    L += ["### C.5 Pemeriksaan indeks stabilitas dengan data lowongan", ""]
+    if sp is None:
+        return L + ["Berkas lowongan Jobstreet/LinkedIn mentah tidak ditemukan; bagian ini dilewati.", ""]
+    L += ["Indeks stabilitas di basis pengetahuan adalah proksi dari pola kerja. Pembandingnya porsi lowongan berstatus tetap/penuh "
+          "waktu per profesi (judul dipetakan ke profesi). Korelasi Spearman, p dari uji permutasi 5.000 kali.", "",
+          "| Pembanding | Profesi | Lowongan | ρ dengan indeks stabilitas | p |", "|---|---:|---:|---:|---:|"]
+    for nama in ("Jobstreet Malaysia 2025", "LinkedIn 2023"):
+        v = sp[nama]
+        L.append(f"| Porsi lowongan tetap, {nama} (profesi dengan ≥ {v['minimal']} lowongan) | {v['korelasi']['n']} | "
+                 f"{ribuan(v['n_lowongan'])} | {d(v['korelasi']['rho'], 2)} | {p_teks(v['korelasi']['p'])} |")
+    a = sp["antar_sumber"]
+    L += [f"| Antarsumber: Jobstreet Malaysia dengan LinkedIn | {a['n']} | – | {d(a['rho'], 2)} | {p_teks(a['p'])} |", "",
+          "Indeks stabilitas tidak sejalan dengan porsi lowongan tetap di kedua sumber, dan kedua sumber itu pun tidak saling "
+          "sejalan, sehingga porsi lowongan tetap belum dapat dijadikan pengganti yang andal. Predikat stabilitas dipertahankan "
+          "sesuai proposal sampai dinilai pakar.", ""]
+    return L
+
+
 def uji_knn_responden(kb: BasisPengetahuan) -> dict | None:
     """Leave-one-out pada responden profesional yang merasa cocok dengan
     profesinya: tiap orang diuji dengan profesional LAIN sebagai tetangga.
@@ -1093,6 +1300,12 @@ def bagian_lanjut(sim: dict, low: dict | None) -> list[str]:
          "### A.8 Pengaruh indeks stabilitas (proksi) bagi pengguna bertanggungan", "",
          f"{tg['n']} persona bertanggungan.", "", *tabel_ci(tg["hasil"]), "",
          f"Daftar lima teratas berubah pada {pct(tg['top5_berubah'])} persona bila komponen stabilitas dibuang.", "",
+         f"H3: porsi profesi berstabilitas RENDAH ({', '.join(tg['kurang_stabil'])}) di lima teratas persona bertanggungan:", "",
+         "| Konfigurasi | Porsi profesi kurang stabil di 5 teratas |", "|---|---:|",
+         *[f"| {n} | {pct(m['porsi_kurang_stabil'])} |" for n, m in tg["hasil"].items()], "",
+         f"Wilcoxon per persona: p = {p_teks(tg['hasil'][NAMA_TANPA_STABILITAS]['uji_porsi']['p'])}. Profesi asal persona dipilih "
+         "tanpa memperhatikan stabilitas, sehingga predikat yang sengaja menurunkan profesi kurang stabil wajar menurunkan Hit@1 "
+         "terhadap profesi asal; yang diuji di sini adalah apakah predikat itu bekerja sesuai tujuannya.", "",
          "### A.9 Dampak menghapus kepribadian", "",
          "Persona pemula (2–4 keahlian). Uji McNemar pada Hit@3 terhadap hibrida bawaan (tanpa kepribadian).", ""]
     for nama, v in sim["kepribadian"].items():
@@ -1324,12 +1537,15 @@ def main() -> None:
         low["knn"] = uji_knn_lowongan(kb, Path(a.lowongan).expanduser(), seed=a.seed)
     knn_resp = uji_knn_responden(kb)
     publik = uji_lowongan_publik(kb, seed=a.seed, berkas_linkedin=Path(a.lowongan).expanduser())
+    relasi_publik, stabilitas_publik = uji_relasi_publik(kb), uji_stabilitas_publik(kb)
     teks = (laporan(sim, data_responden(kb), a, kb, low) + "\n\n" + "\n".join(bagian_lowongan_publik(publik))
+            + "\n\n" + "\n".join(bagian_validasi_kb(relasi_publik, stabilitas_publik))
             + "\n\n" + "\n".join(bagian_knn_responden(knn_resp)))
     KELUARAN.write_text(teks + "\n", encoding="utf-8")
     # Angka yang sama dalam bentuk mesin, dibaca penyusun buku supaya naskah
     # tidak pernah berbeda dengan laporan ini.
     KELUARAN_JSON.write_text(json.dumps({"simulasi": sim, "lowongan": low, "lowongan_publik": publik, "knn_responden": knn_resp,
+                                         "relasi_publik": relasi_publik, "stabilitas_publik": stabilitas_publik,
                                          "argumen": {**vars(a), "lowongan": Path(a.lowongan).name}},
                                         ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print(teks)

@@ -1217,7 +1217,8 @@
      "ci_mrr": [
       0.872297619047619,
       0.895875850340136
-     ]
+     ],
+     "porsi_kurang_stabil": 0.046
     },
     "Hibrida tanpa stabilitas kerja": {
      "hit@1": 0.8342857142857143,
@@ -1251,10 +1252,22 @@
        "w_plus": 199.0,
        "p": 1.6326717755532627e-11
       }
+     },
+     "porsi_kurang_stabil": 0.052142857142857144,
+     "uji_porsi": {
+      "n": 43,
+      "w_plus": 0,
+      "p": 5.7342131043469635e-11
      }
     }
    },
-   "top5_berubah": 0.03214285714285714
+   "top5_berubah": 0.03214285714285714,
+   "n_kurang_stabil": 3,
+   "kurang_stabil": [
+    "Blockchain Developer",
+    "Mobile Developer (Flutter/React Native)",
+    "Technical Writer"
+   ]
   },
   "kepribadian": {
    "sesuai profil ideal": {
@@ -4986,6 +4999,838 @@
  },
  "knn_responden": {
   "n": 0
+ },
+ "relasi_publik": {
+  "n_lowongan": 82204,
+  "n_profesi": 35,
+  "lowongan_per_profesi": {
+   "Backend Developer": 20393,
+   "DevOps Engineer": 6660,
+   "ERP Consultant / Developer": 554,
+   "Fullstack Developer": 8693,
+   "IoT Engineer": 650,
+   "IT Support / Helpdesk": 1020,
+   "Database Administrator": 469,
+   "Site Reliability Engineer": 399,
+   "Data Scientist": 714,
+   "Frontend Developer": 11215,
+   "Blockchain Developer": 417,
+   "Cybersecurity Analyst": 561,
+   "UI/UX Designer": 1775,
+   "Mobile Developer (Android)": 2032,
+   "Data Engineer": 2330,
+   "IT Business Analyst": 1698,
+   "Computer Vision Engineer": 161,
+   "Game Developer": 637,
+   "QA Engineer / Software Tester": 10371,
+   "Machine Learning Engineer": 585,
+   "Mobile Developer (iOS)": 1556,
+   "Network Engineer": 212,
+   "Digital Marketing Analyst": 826,
+   "Product Manager": 1127,
+   "Scrum Master / Agile Coach": 418,
+   "IT Project Manager": 2042,
+   "Mobile Developer (Flutter/React Native)": 1916,
+   "AI Engineer": 44,
+   "Data Analyst": 765,
+   "Cloud Engineer": 310,
+   "Technical Writer": 327,
+   "Business Intelligence Developer": 585,
+   "System Administrator": 631,
+   "Penetration Tester": 53,
+   "NLP Engineer": 58
+  },
+  "ringkas": {
+   "Dari data lowongan Indonesia": {
+    "n": 251,
+    "dinilai": 244,
+    "didukung": 181,
+    "porsi": 0.7418032786885246,
+    "ci": [
+     0.6834411713152546,
+     0.7926696478052713
+    ],
+    "median_dukungan": 0.24037271836706914
+   },
+   "Hasil kurasi penulis": {
+    "n": 591,
+    "dinilai": 391,
+    "didukung": 275,
+    "porsi": 0.7033248081841432,
+    "ci": [
+     0.6562469557685024,
+     0.7464463187688133
+    ],
+    "median_dukungan": 0.06090325111557888
+   },
+   "Hasil kurasi, keahlian wajib": {
+    "n": 39,
+    "dinilai": 34,
+    "didukung": 29,
+    "porsi": 0.8529411764705882,
+    "ci": [
+     0.6987194336217214,
+     0.9355055859602414
+    ],
+    "median_dukungan": 0.335729653299887
+   },
+   "Semua relasi": {
+    "n": 842,
+    "dinilai": 635,
+    "didukung": 456,
+    "porsi": 0.7181102362204724,
+    "ci": [
+     0.681885202324721,
+     0.7517122045891431
+    ],
+    "median_dukungan": 0.11545064377682404
+   }
+  },
+  "n_relasi": 842,
+  "tak_didukung": [
+   {
+    "profesi": "Mobile Developer (Android)",
+    "skill": "AI Coding Assistants (GitHub Copilot / Cursor / Claude Code)",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Mobile Developer (iOS)",
+    "skill": "AI Coding Assistants (GitHub Copilot / Cursor / Claude Code)",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Mobile Developer (Flutter/React Native)",
+    "skill": "Kotlin Multiplatform",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Data Analyst",
+    "skill": "Statistics & Probability",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Data Analyst",
+    "skill": "Time Series Forecasting",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Business Intelligence Developer",
+    "skill": "Data Quality & Governance",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Data Engineer",
+    "skill": "Data Quality & Governance",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Data Scientist",
+    "skill": "Exploratory Data Analysis (EDA)",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Machine Learning Engineer",
+    "skill": "Statistics & Probability",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "AI Engineer",
+    "skill": "CI/CD (Jenkins, GitHub Actions, GitLab CI)",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "AI Engineer",
+    "skill": "Redis",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "AI Engineer",
+    "skill": "AI Coding Assistants (GitHub Copilot / Cursor / Claude Code)",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "AI Engineer",
+    "skill": "Workflow Automation (n8n / Zapier / Make)",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "AI Engineer",
+    "skill": "Model Context Protocol (MCP)",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Cloud Engineer",
+    "skill": "Backup & Disaster Recovery",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Cybersecurity Analyst",
+    "skill": "Active Directory Security",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Penetration Tester",
+    "skill": "Active Directory Security",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Penetration Tester",
+    "skill": "TCP/IP, Routing & Switching",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "QA Engineer / Software Tester",
+    "skill": "AI Coding Assistants (GitHub Copilot / Cursor / Claude Code)",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "IT Project Manager",
+    "skill": "Kanban & Lean",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "IT Support / Helpdesk",
+    "skill": "Backup & Disaster Recovery",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "System Administrator",
+    "skill": "Backup & Disaster Recovery",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Database Administrator",
+    "skill": "Backup & Disaster Recovery",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Database Administrator",
+    "skill": "Serverless Database (Neon / PlanetScale / Turso)",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Scrum Master / Agile Coach",
+    "skill": "Teamwork & Collaboration",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Scrum Master / Agile Coach",
+    "skill": "Kanban & Lean",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Digital Marketing Analyst",
+    "skill": "Data Storytelling",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Game Developer",
+    "skill": "Data Structures & Algorithms",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Blockchain Developer",
+    "skill": "Web Application Security (OWASP)",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Blockchain Developer",
+    "skill": "Data Structures & Algorithms",
+    "dukungan": 0.0
+   },
+   {
+    "profesi": "Backend Developer",
+    "skill": "Bun / Deno",
+    "dukungan": 9.807286814102878e-05
+   },
+   {
+    "profesi": "Fullstack Developer",
+    "skill": "Data Structures & Algorithms",
+    "dukungan": 0.00011503508570113885
+   },
+   {
+    "profesi": "Backend Developer",
+    "skill": "AI Coding Assistants (GitHub Copilot / Cursor / Claude Code)",
+    "dukungan": 0.00014710930221154318
+   },
+   {
+    "profesi": "Frontend Developer",
+    "skill": "Inertia.js",
+    "dukungan": 0.00017833259028087384
+   },
+   {
+    "profesi": "Fullstack Developer",
+    "skill": "AI Coding Assistants (GitHub Copilot / Cursor / Claude Code)",
+    "dukungan": 0.0002300701714022777
+   },
+   {
+    "profesi": "Frontend Developer",
+    "skill": "AI Coding Assistants (GitHub Copilot / Cursor / Claude Code)",
+    "dukungan": 0.0002674988854213107
+   },
+   {
+    "profesi": "Backend Developer",
+    "skill": "Serverless Database (Neon / PlanetScale / Turso)",
+    "dukungan": 0.00034325503849360077
+   },
+   {
+    "profesi": "Fullstack Developer",
+    "skill": "Serverless Database (Neon / PlanetScale / Turso)",
+    "dukungan": 0.00034510525710341653
+   },
+   {
+    "profesi": "Mobile Developer (Flutter/React Native)",
+    "skill": "AI Coding Assistants (GitHub Copilot / Cursor / Claude Code)",
+    "dukungan": 0.0005219206680584551
+   },
+   {
+    "profesi": "IT Business Analyst",
+    "skill": "Workflow Automation (n8n / Zapier / Make)",
+    "dukungan": 0.0005889281507656066
+   },
+   {
+    "profesi": "Backend Developer",
+    "skill": "Supabase",
+    "dukungan": 0.0006374736429166871
+   },
+   {
+    "profesi": "Frontend Developer",
+    "skill": "Supabase",
+    "dukungan": 0.001069995541685243
+   },
+   {
+    "profesi": "Digital Marketing Analyst",
+    "skill": "Workflow Automation (n8n / Zapier / Make)",
+    "dukungan": 0.0012106537530266344
+   },
+   {
+    "profesi": "Data Engineer",
+    "skill": "Docker Compose",
+    "dukungan": 0.0017167381974248926
+   },
+   {
+    "profesi": "Product Manager",
+    "skill": "No-code / Low-code (Webflow / Framer / Bubble)",
+    "dukungan": 0.001774622892635315
+   },
+   {
+    "profesi": "Backend Developer",
+    "skill": "Cloudflare (CDN, DNS, Workers)",
+    "dukungan": 0.002647967439807777
+   },
+   {
+    "profesi": "UI/UX Designer",
+    "skill": "Storybook",
+    "dukungan": 0.0028169014084507044
+   },
+   {
+    "profesi": "IoT Engineer",
+    "skill": "Network Security",
+    "dukungan": 0.003076923076923077
+   },
+   {
+    "profesi": "Fullstack Developer",
+    "skill": "Responsive Web Design",
+    "dukungan": 0.0032209823996318877
+   },
+   {
+    "profesi": "Fullstack Developer",
+    "skill": "Cloudflare (CDN, DNS, Workers)",
+    "dukungan": 0.0032209823996318877
+   },
+   {
+    "profesi": "Frontend Developer",
+    "skill": "Cloudflare (CDN, DNS, Workers)",
+    "dukungan": 0.004279982166740972
+   },
+   {
+    "profesi": "Product Manager",
+    "skill": "System Design",
+    "dukungan": 0.00709849157054126
+   },
+   {
+    "profesi": "ERP Consultant / Developer",
+    "skill": "Business Process Modeling (BPMN / UML)",
+    "dukungan": 0.007220216606498195
+   },
+   {
+    "profesi": "Site Reliability Engineer",
+    "skill": "gRPC & Protocol Buffers",
+    "dukungan": 0.007518796992481203
+   },
+   {
+    "profesi": "Machine Learning Engineer",
+    "skill": "FastAPI",
+    "dukungan": 0.008547008547008548
+   },
+   {
+    "profesi": "Backend Developer",
+    "skill": "API Testing (Postman)",
+    "dukungan": 0.009120776737115676
+   },
+   {
+    "profesi": "Fullstack Developer",
+    "skill": "Docker Compose",
+    "dukungan": 0.009432877027493385
+   },
+   {
+    "profesi": "IT Project Manager",
+    "skill": "System Design",
+    "dukungan": 0.01028403525954946
+   },
+   {
+    "profesi": "Technical Writer",
+    "skill": "Figma",
+    "dukungan": 0.012232415902140673
+   },
+   {
+    "profesi": "Site Reliability Engineer",
+    "skill": "Microservices Architecture",
+    "dukungan": 0.012531328320802004
+   },
+   {
+    "profesi": "System Administrator",
+    "skill": "Docker Compose",
+    "dukungan": 0.012678288431061807
+   },
+   {
+    "profesi": "IT Business Analyst",
+    "skill": "System Design",
+    "dukungan": 0.012956419316843345
+   },
+   {
+    "profesi": "Backend Developer",
+    "skill": "VPS & Web Hosting (DigitalOcean / cPanel)",
+    "dukungan": 0.01319080076496837
+   },
+   {
+    "profesi": "IoT Engineer",
+    "skill": "MongoDB",
+    "dukungan": 0.013846153846153847
+   },
+   {
+    "profesi": "IoT Engineer",
+    "skill": "Google Cloud Platform (GCP)",
+    "dukungan": 0.015384615384615385
+   },
+   {
+    "profesi": "Digital Marketing Analyst",
+    "skill": "Power BI",
+    "dukungan": 0.01694915254237288
+   },
+   {
+    "profesi": "Digital Marketing Analyst",
+    "skill": "Python",
+    "dukungan": 0.01694915254237288
+   },
+   {
+    "profesi": "Machine Learning Engineer",
+    "skill": "Monitoring & Observability (Prometheus, Grafana)",
+    "dukungan": 0.017094017094017096
+   },
+   {
+    "profesi": "Game Developer",
+    "skill": "Problem Solving",
+    "dukungan": 0.018838304552590265
+   },
+   {
+    "profesi": "Game Developer",
+    "skill": "Unit Testing / TDD",
+    "dukungan": 0.02197802197802198
+   },
+   {
+    "profesi": "DevOps Engineer",
+    "skill": "Microservices Architecture",
+    "dukungan": 0.02252252252252252
+   },
+   {
+    "profesi": "Frontend Developer",
+    "skill": "UI Design & Prototyping",
+    "dukungan": 0.0231832367365136
+   },
+   {
+    "profesi": "IoT Engineer",
+    "skill": "SQL",
+    "dukungan": 0.026153846153846153
+   },
+   {
+    "profesi": "Digital Marketing Analyst",
+    "skill": "SQL",
+    "dukungan": 0.031476997578692496
+   },
+   {
+    "profesi": "Database Administrator",
+    "skill": "Monitoring & Observability (Prometheus, Grafana)",
+    "dukungan": 0.031982942430703626
+   },
+   {
+    "profesi": "NLP Engineer",
+    "skill": "Elasticsearch",
+    "dukungan": 0.034482758620689655
+   },
+   {
+    "profesi": "Blockchain Developer",
+    "skill": "Unit Testing / TDD",
+    "dukungan": 0.03597122302158273
+   },
+   {
+    "profesi": "Technical Writer",
+    "skill": "Python",
+    "dukungan": 0.03669724770642202
+   },
+   {
+    "profesi": "Computer Vision Engineer",
+    "skill": "Kubernetes (K8s)",
+    "dukungan": 0.037267080745341616
+   },
+   {
+    "profesi": "Fullstack Developer",
+    "skill": "Object Storage (S3 / R2 / MinIO)",
+    "dukungan": 0.03750143793857126
+   },
+   {
+    "profesi": "Mobile Developer (Android)",
+    "skill": "GraphQL",
+    "dukungan": 0.04232283464566929
+   },
+   {
+    "profesi": "ERP Consultant / Developer",
+    "skill": "PostgreSQL",
+    "dukungan": 0.04332129963898917
+   },
+   {
+    "profesi": "Fullstack Developer",
+    "skill": "Payment Gateway Integration (Midtrans / Xendit / Stripe)",
+    "dukungan": 0.044288507994938456
+   },
+   {
+    "profesi": "AI Engineer",
+    "skill": "Kubernetes (K8s)",
+    "dukungan": 0.045454545454545456
+   },
+   {
+    "profesi": "IoT Engineer",
+    "skill": "JavaScript",
+    "dukungan": 0.046153846153846156
+   },
+   {
+    "profesi": "Frontend Developer",
+    "skill": "Test Automation (Selenium, Cypress, Playwright)",
+    "dukungan": 0.04868479714667855
+   },
+   {
+    "profesi": "Mobile Developer (iOS)",
+    "skill": "Unit Testing / TDD",
+    "dukungan": 0.05912596401028278
+   },
+   {
+    "profesi": "ERP Consultant / Developer",
+    "skill": "Git",
+    "dukungan": 0.061371841155234655
+   },
+   {
+    "profesi": "IoT Engineer",
+    "skill": "AWS (Amazon Web Services)",
+    "dukungan": 0.06769230769230769
+   },
+   {
+    "profesi": "AI Engineer",
+    "skill": "Google Cloud Platform (GCP)",
+    "dukungan": 0.06818181818181818
+   },
+   {
+    "profesi": "Database Administrator",
+    "skill": "Docker",
+    "dukungan": 0.06823027718550106
+   },
+   {
+    "profesi": "QA Engineer / Software Tester",
+    "skill": "Unit Testing / TDD",
+    "dukungan": 0.07077427441905312
+   },
+   {
+    "profesi": "ERP Consultant / Developer",
+    "skill": "Python",
+    "dukungan": 0.08303249097472924
+   },
+   {
+    "profesi": "Technical Writer",
+    "skill": "JavaScript",
+    "dukungan": 0.09174311926605505
+   },
+   {
+    "profesi": "Machine Learning Engineer",
+    "skill": "Linux / Unix Administration",
+    "dukungan": 0.11452991452991453
+   },
+   {
+    "profesi": "Frontend Developer",
+    "skill": "CI/CD (Jenkins, GitHub Actions, GitLab CI)",
+    "dukungan": 0.12224699063753901
+   },
+   {
+    "profesi": "Data Engineer",
+    "skill": "Linux / Unix Administration",
+    "dukungan": 0.1240343347639485
+   },
+   {
+    "profesi": "QA Engineer / Software Tester",
+    "skill": "Docker",
+    "dukungan": 0.12467457332947643
+   },
+   {
+    "profesi": "Blockchain Developer",
+    "skill": "Docker",
+    "dukungan": 0.12470023980815348
+   },
+   {
+    "profesi": "ERP Consultant / Developer",
+    "skill": "REST API Design",
+    "dukungan": 0.13537906137184116
+   },
+   {
+    "profesi": "Blockchain Developer",
+    "skill": "Git",
+    "dukungan": 0.14148681055155876
+   },
+   {
+    "profesi": "Mobile Developer (Flutter/React Native)",
+    "skill": "CI/CD (Jenkins, GitHub Actions, GitLab CI)",
+    "dukungan": 0.15396659707724425
+   },
+   {
+    "profesi": "Mobile Developer (Android)",
+    "skill": "CI/CD (Jenkins, GitHub Actions, GitLab CI)",
+    "dukungan": 0.16781496062992127
+   },
+   {
+    "profesi": "Technical Writer",
+    "skill": "Git",
+    "dukungan": 0.16819571865443425
+   },
+   {
+    "profesi": "Mobile Developer (iOS)",
+    "skill": "CI/CD (Jenkins, GitHub Actions, GitLab CI)",
+    "dukungan": 0.17544987146529564
+   },
+   {
+    "profesi": "Computer Vision Engineer",
+    "skill": "Linux / Unix Administration",
+    "dukungan": 0.18012422360248448
+   },
+   {
+    "profesi": "ERP Consultant / Developer",
+    "skill": "JavaScript",
+    "dukungan": 0.18411552346570398
+   },
+   {
+    "profesi": "Data Engineer",
+    "skill": "CI/CD (Jenkins, GitHub Actions, GitLab CI)",
+    "dukungan": 0.19270386266094422
+   },
+   {
+    "profesi": "ERP Consultant / Developer",
+    "skill": "SQL",
+    "dukungan": 0.20938628158844766
+   },
+   {
+    "profesi": "Penetration Tester",
+    "skill": "SQL",
+    "dukungan": 0.22641509433962265
+   },
+   {
+    "profesi": "QA Engineer / Software Tester",
+    "skill": "JavaScript",
+    "dukungan": 0.2325715938675152
+   },
+   {
+    "profesi": "Blockchain Developer",
+    "skill": "React.js",
+    "dukungan": 0.23741007194244604
+   },
+   {
+    "profesi": "IT Business Analyst",
+    "skill": "SQL",
+    "dukungan": 0.251472320376914
+   },
+   {
+    "profesi": "Network Engineer",
+    "skill": "Python",
+    "dukungan": 0.25471698113207547
+   },
+   {
+    "profesi": "Penetration Tester",
+    "skill": "JavaScript",
+    "dukungan": 0.2641509433962264
+   },
+   {
+    "profesi": "System Administrator",
+    "skill": "AWS (Amazon Web Services)",
+    "dukungan": 0.2820919175911252
+   }
+  ],
+  "calon_baru": [
+   {
+    "profesi": "Mobile Developer (Flutter/React Native)",
+    "skill": "React.js",
+    "dukungan": 0.6826722338204593,
+    "lift": 3.199859204213733
+   },
+   {
+    "profesi": "Scrum Master / Agile Coach",
+    "skill": "Project Management",
+    "dukungan": 0.32057416267942584,
+    "lift": 7.151794454146078
+   },
+   {
+    "profesi": "QA Engineer / Software Tester",
+    "skill": "Jira / Confluence",
+    "dukungan": 0.31009545849002024,
+    "lift": 3.099358156353642
+   },
+   {
+    "profesi": "DevOps Engineer",
+    "skill": "GitHub / GitLab",
+    "dukungan": 0.30585585585585584,
+    "lift": 4.245787352953835
+   },
+   {
+    "profesi": "Fullstack Developer",
+    "skill": "Angular",
+    "dukungan": 0.28643736339583575,
+    "lift": 3.555605711008322
+   },
+   {
+    "profesi": "Site Reliability Engineer",
+    "skill": "Microsoft Azure",
+    "dukungan": 0.2681704260651629,
+    "lift": 2.4462178528390557
+   },
+   {
+    "profesi": "Machine Learning Engineer",
+    "skill": "Natural Language Processing",
+    "dukungan": 0.26666666666666666,
+    "lift": 34.27569553805774
+   },
+   {
+    "profesi": "Business Intelligence Developer",
+    "skill": "Microsoft Azure",
+    "dukungan": 0.2358974358974359,
+    "lift": 2.154382099195795
+   },
+   {
+    "profesi": "Product Manager",
+    "skill": "Leadership",
+    "dukungan": 0.2315882874889086,
+    "lift": 3.9133979959854615
+   },
+   {
+    "profesi": "Cybersecurity Analyst",
+    "skill": "Microsoft Azure",
+    "dukungan": 0.2281639928698752,
+    "lift": 2.0820378752515056
+   },
+   {
+    "profesi": "Site Reliability Engineer",
+    "skill": "GitHub / GitLab",
+    "dukungan": 0.22807017543859648,
+    "lift": 2.5253493099288558
+   },
+   {
+    "profesi": "Database Administrator",
+    "skill": "Microsoft Azure",
+    "dukungan": 0.2260127931769723,
+    "lift": 2.0596672594848733
+   },
+   {
+    "profesi": "System Administrator",
+    "skill": "Microsoft Azure",
+    "dukungan": 0.2202852614896989,
+    "lift": 2.010891857150762
+   },
+   {
+    "profesi": "Product Manager",
+    "skill": "Project Management",
+    "dukungan": 0.21650399290150843,
+    "lift": 4.93630321498189
+   },
+   {
+    "profesi": "Fullstack Developer",
+    "skill": "C#",
+    "dukungan": 0.21039917174738296,
+    "lift": 2.791310867049606
+   }
+  ]
+ },
+ "stabilitas_publik": {
+  "Jobstreet Malaysia 2025": {
+   "minimal": 10,
+   "n_lowongan": 621,
+   "porsi_tetap": {
+    "Frontend Developer": 1.0,
+    "Backend Developer": 0.9054054054054054,
+    "Fullstack Developer": 1.0,
+    "Data Analyst": 0.8947368421052632,
+    "Data Engineer": 0.9166666666666666,
+    "Cybersecurity Analyst": 1.0,
+    "Product Manager": 1.0,
+    "QA Engineer / Software Tester": 0.9492753623188406,
+    "IT Project Manager": 0.8701298701298701,
+    "IT Support / Helpdesk": 0.8970588235294118,
+    "Network Engineer": 0.8,
+    "Digital Marketing Analyst": 0.9705882352941176,
+    "IT Business Analyst": 0.9555555555555556,
+    "ERP Consultant / Developer": 0.8857142857142857
+   },
+   "korelasi": {
+    "rho": -0.4341718292932415,
+    "p": 0.11737652469506099,
+    "n": 14
+   }
+  },
+  "LinkedIn 2023": {
+   "minimal": 20,
+   "n_lowongan": 3994,
+   "porsi_tetap": {
+    "Frontend Developer": 0.5368421052631579,
+    "Backend Developer": 0.7877358490566038,
+    "Fullstack Developer": 0.6923076923076923,
+    "Data Analyst": 0.7264150943396226,
+    "Business Intelligence Developer": 0.6086956521739131,
+    "Data Engineer": 0.6187050359712231,
+    "Data Scientist": 0.8552631578947368,
+    "Machine Learning Engineer": 0.9298245614035088,
+    "DevOps Engineer": 0.7528089887640449,
+    "Cloud Engineer": 0.625,
+    "Site Reliability Engineer": 0.7619047619047619,
+    "Cybersecurity Analyst": 0.7393364928909952,
+    "Penetration Tester": 0.9545454545454546,
+    "UI/UX Designer": 0.7096774193548387,
+    "Product Manager": 0.8918918918918919,
+    "QA Engineer / Software Tester": 0.7550200803212851,
+    "IT Project Manager": 0.7908415841584159,
+    "IT Support / Helpdesk": 0.6360153256704981,
+    "System Administrator": 0.7677419354838709,
+    "Network Engineer": 0.7422680412371134,
+    "Database Administrator": 0.5681818181818182,
+    "Scrum Master / Agile Coach": 0.5,
+    "Digital Marketing Analyst": 0.7105263157894737,
+    "IT Business Analyst": 0.6,
+    "ERP Consultant / Developer": 0.4444444444444444,
+    "IoT Engineer": 0.6896551724137931,
+    "Technical Writer": 0.4358974358974359
+   },
+   "korelasi": {
+    "rho": -0.08289411075932623,
+    "p": 0.6756648670265947,
+    "n": 27
+   }
+  },
+  "antar_sumber": {
+   "rho": -0.08444965754717154,
+   "p": 0.7680463907218557,
+   "n": 14
+  }
  },
  "argumen": {
   "persona": 40,

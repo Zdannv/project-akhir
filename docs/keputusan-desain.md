@@ -572,6 +572,33 @@ dibangkitkan dari basis pengetahuan. Sisi minat persona semi-nyata tetap dibangk
 dari profil profesi, karena belum ada data nyata yang memuat minat dan profesi aktual
 sekaligus; celah itu hanya bisa ditutup dengan data responden (bagian B).
 
+**Validasi basis pengetahuan dengan lowongan publik (1 Desember 2026,
+hasil-evaluasi.md C.4, C.5, A.8).** Dua asumsi yang sebelumnya hanya bisa menunggu pakar
+sekarang diperiksa dengan data yang diolah setelah basis pengetahuan disusun.
+
+- *Relasi skill.* Dengan 82.204 lowongan publik berlabel profesi (Djinni dan LinkedIn
+  2023), sebuah relasi dianggap didukung data bila skill itu secara bermakna lebih sering
+  disebut lowongan profesi tersebut daripada lowongan profesi lain. Ujinya z dua proporsi
+  satu sisi, dengan koreksi Benjamini–Hochberg pada q < 0,05.
+  - Relasi dari data lowongan Indonesia: 74,2% didukung (244 dapat dinilai).
+  - Relasi hasil kurasi: 70,3% didukung (391 dapat dinilai). Khusus keahlian wajib: 85,3%.
+  - Kesimpulannya, relasi kurasi sama sahihnya dengan relasi dari data.
+  - 116 relasi kurasi tidak didukung data, dan 200 tidak dapat dinilai karena skill-nya
+    tidak pernah terdeteksi di lowongan. Keduanya menjadi prioritas penilaian pakar.
+  - Ditemukan 15 calon relasi baru. Calon ini tidak ditambahkan otomatis, karena lowongan
+    yang sama dipakai untuk menguji kNN.
+- *Indeks stabilitas.* Pembandingnya porsi lowongan berstatus tetap per profesi.
+  - Indeks tidak sejalan dengan Jobstreet Malaysia 2025 (ρ = −0,43; p = 0,12; 14 profesi)
+    maupun LinkedIn 2023 (ρ = −0,08; p = 0,68; 27 profesi).
+  - Kedua sumber itu juga tidak saling sejalan (ρ = −0,08), jadi porsi lowongan tetap belum
+    bisa menggantikan indeks.
+  - Uji H3 menunjukkan predikat stabilitas bekerja sesuai arahnya: porsi profesi
+    berstabilitas RENDAH di lima teratas persona bertanggungan turun dari 5,2% ke 4,6%
+    (Wilcoxon p < 0,001).
+  - Efek itu kecil, sedangkan Hit@1 terhadap profesi asal turun dari 83,4% ke 79,6%.
+  - Dasar datanya lemah dan efeknya kecil, sehingga predikat ini sebaiknya ditinjau bersama
+    pembimbing dan pakar: dipertahankan sesuai proposal atau dihapus seperti kepribadian.
+
 **Label skor dari hedge Zadeh (30 November 2026).** Ambang label di antarmuka
 sebelumnya 75 / 60 / 45%, ditetapkan penulis tanpa dasar. Sekarang skor akhir
 dibaca sebagai derajat keanggotaan profesi pada himpunan fuzzy COCOK, dan label
